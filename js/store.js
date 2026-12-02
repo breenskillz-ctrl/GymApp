@@ -203,7 +203,25 @@ export function getDay(key, create = false) {
 
 export function cleanupDay(key) {
   const d = state.log[key];
-  if (d && !d.entries.length && !d.title && !d.note) delete state.log[key];
+  if (d && !d.entries.length && !d.title && !d.note && !d.sick) delete state.log[key];
+}
+
+// Sick day (DECISIONS #82): the day is marked so a missed workout shows why. Planned sets that weren't done are
+// removed; done sets stay. The block doesn't move, so the same block workout is next.
+export const isSick = (key) => !!state.log[key]?.sick;
+
+export function setSick(key, on) {
+  if (on) {
+    const day = getDay(key, true);
+    day.entries = day.entries.filter((e) => e.sets.some((s) => s.done));
+    // The name came from the planned workout; without any exercises left it would say a workout happened
+    if (!day.entries.length) { delete day.workout; day.title = ''; }
+    day.sick = true;
+  } else if (state.log[key]) {
+    delete state.log[key].sick;
+    cleanupDay(key);
+  }
+  save();
 }
 
 export function dayHasWork(key) {

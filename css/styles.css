@@ -1125,3 +1125,20 @@ body.auth-open { overflow: hidden; }
 /* Share as image (DECISIONS #79) */
 .share-img { display: block; width: 100%; max-width: 360px; margin: 4px auto 12px; border-radius: 12px; border: 1px solid var(--line); }
 .share-hint { text-align: center; margin: 8px 0 0; }
+
+/* ---------- v63: sick day (DECISIONS #82) ---------- */
+.tc-sick { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 8px; padding: 8px;
+  color: var(--muted); font-size: calc(14px * var(--fs)); text-transform: none; letter-spacing: 0; }
+.tc-sick .ico, .sick-card .tc-title .ico, .hr-sick .ico, .sick-banner .ico { width: 18px; height: 18px; }
+.sick-card .tc-title { display: flex; align-items: center; gap: 8px; }
+.sick-card .tc-title .ico { color: var(--muted); }
+.wc-day i.sick { border-style: dashed; border-color: var(--line2); color: var(--muted); }
+.wc-day i.sick.today { border: 2px dashed var(--accent-hi); }
+.wc-day i.sick .ico { stroke-width: 2; }
+.cal-day.sick::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 5px; height: 5px; margin-left: -2.5px;
+  border-radius: 50%; border: 1px solid var(--muted); box-sizing: border-box; }
+.hr-sick .hr-l b { display: flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 500; }
+.sick-banner { display: flex; align-items: center; gap: 10px; margin: 10px 0; padding: 10px 14px; border: 1px solid var(--line);
+  border-radius: 12px; color: var(--text2); font-size: calc(14px * var(--fs)); }
+.sick-banner .ico { color: var(--muted); }
+.sick-day .sick-ico .ico { width: 36px; height: 36px; color: var(--muted); }

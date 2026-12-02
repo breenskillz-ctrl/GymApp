@@ -1,5 +1,5 @@
 // Service worker: makes the app available offline.
-const CACHE = 'gymapp-v62';
+const CACHE = 'gymapp-v63';
 const ASSETS = [
   './',
   './index.html',

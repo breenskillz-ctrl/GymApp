@@ -2,10 +2,13 @@
 // After an update the app shows the entries the user has not seen yet, once.
 import { esc, icon, openModal } from './utils.js';
 
-export const APP_VERSION = 62;
+export const APP_VERSION = 63;
 const SEEN = 'gymapp.seenVersion'; // per device, not part of backups
 
 export const CHANGELOG = [
+  { v: 63, date: '2026-12-02', items: [
+    'Sick today? Tap “Sick today” on Home (or Mark as sick day in the day menu). The day shows as a sick day in This week, History and the calendar, and your block simply waits.',
+  ] },
   { v: 62, date: '2026-11-24', items: [
     'Each set shows what you did last time underneath (“100×5”). Turn it off in Settings if you don’t want it.',
     'Share a workout as an image: from the summary or the day menu.',

@@ -1,7 +1,9 @@
 // Home (start page, DECISIONS #57, #70): greeting, today's workout with one "Start" button, this week, latest record.
-import { state, getDay, getExercise, dayDone, isPR, setHasData, warmupSets } from '../store.js';
 import {
-  esc, icon, dateKey, addDays, parseKey, fmtDate, fmtNum, go, toast,
+  state, getDay, getExercise, dayDone, isPR, setHasData, warmupSets, isSick, setSick,
+} from '../store.js';
+import {
+  esc, icon, dateKey, addDays, parseKey, fmtDate, fmtNum, go, toast, confirmDialog,
 } from '../utils.js';
 import { profileName } from '../profile.js';
 import { logState } from './log.js';
@@ -68,6 +70,17 @@ function todayCardHtml(today) {
   const day = getDay(today);
   const wd = WD[parseKey(today).getDay()].toUpperCase();
   const block = myBlock();
+  const sickBtn = `<button class="text-btn tc-sick" data-go="sick">${icon('sick')} Sick today</button>`;
+  if (day?.sick) {
+    let next = '';
+    try { const bd = todayPlan(today).bd; if (bd) next = ` The block waits: Week ${bd.w + 1} Day ${bd.d + 1} is next.`; } catch { /* no plan */ }
+    return `<section class="today-card quiet sick-card">
+      <div class="tc-kicker">Today · ${wd}</div>
+      <h2 class="tc-title">${icon('sick')} Sick day</h2>
+      <p class="muted tc-empty">Rest and get well.${next}</p>
+      <button class="btn ghost block tc-btn" data-go="unsick">Undo – I’m training today</button>
+    </section>`;
+  }
   if (day?.entries.length) {
     const sets = day.entries.flatMap((e) => e.sets).filter((s) => s.lvl !== 'warmup' && setHasData(s));
     const done = sets.filter((s) => s.done).length;
@@ -80,6 +93,7 @@ function todayCardHtml(today) {
       ${mainTxt ? `<div class="tc-sub">Main lift: <b>${esc(mainTxt)}</b></div>` : ''}
       <div class="tc-row"><span>${day.entries.length} exercise${day.entries.length === 1 ? '' : 's'}</span><b>${done} of ${sets.length} sets done</b></div>
       <button class="btn primary block tc-btn" data-go="log">${icon('right')} ${done && done === sets.length ? 'Open workout' : 'Continue workout'}</button>
+      ${done ? '' : sickBtn}
       ${block ? blockStrip(block, today) : ''}
     </section>`;
   }
@@ -111,6 +125,7 @@ function todayCardHtml(today) {
     ${rows.join('') || (has ? '' : '<p class="muted tc-empty">A rest day – or add exercises yourself.</p>')}
     ${has ? `<button class="btn primary block tc-btn" data-go="start">${icon('plus')} Start today’s workout</button>`
     : `<button class="btn ghost block tc-btn" data-go="log">${icon('plus')} Open today’s log</button>`}
+    ${has ? sickBtn : ''}
     ${block ? blockStrip(block, today) : ''}
   </section>`;
 }
@@ -121,14 +136,16 @@ function weekHtml(today) {
   const mon = addDays(today, -((d.getDay() + 6) % 7));
   const keys = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
   const doneN = keys.filter(dayDone).length;
+  const sickN = keys.filter((k) => isSick(k) && !dayDone(k)).length;
   const block = myBlock();
   const target = block ? block.weeks[block.pos.w].days.length
     : myProgram()?.workouts.filter((w) => weekdayOf(w.name) != null && w.exercises.some((x) => x.ex !== 'walking')).length || 0;
   return `<section class="home-card week-card">
-    <div class="wc-head"><b>This week</b><span class="muted">${doneN}${target ? ` of ${target}` : ''} workout${(target || doneN) === 1 ? '' : 's'}</span></div>
+    <div class="wc-head"><b>This week</b><span class="muted">${doneN}${target ? ` of ${target}` : ''} workout${(target || doneN) === 1 ? '' : 's'}${sickN ? ` · ${sickN} sick day${sickN === 1 ? '' : 's'}` : ''}</span></div>
     <div class="wc-days">${keys.map((k) => {
-      const cls = dayDone(k) ? 'done' : k === today ? 'today' : getDay(k)?.entries.length ? 'planned' : '';
-      return `<button class="wc-day" data-day="${k}"><span>${WD[parseKey(k).getDay()][0]}</span><i class="${cls}">${dayDone(k) ? icon('check') : ''}</i></button>`;
+      const sick = isSick(k) && !dayDone(k);
+      const cls = dayDone(k) ? 'done' : sick ? `sick${k === today ? ' today' : ''}` : k === today ? 'today' : getDay(k)?.entries.length ? 'planned' : '';
+      return `<button class="wc-day" data-day="${k}"><span>${WD[parseKey(k).getDay()][0]}</span><i class="${cls}">${dayDone(k) ? icon('check') : sick ? icon('sick') : ''}</i></button>`;
     }).join('')}</div>
   </section>`;
 }
@@ -162,6 +179,15 @@ function latestRecord(today) {
     }
   }
   return null;
+}
+
+// Mark a day as sick; asks first when it has planned exercises (they are removed)
+export async function markSick(key, done) {
+  const planned = getDay(key)?.entries.some((e) => !e.sets.some((s) => s.done));
+  if (planned && !await confirmDialog('Mark as a sick day? The planned exercises that aren’t done are removed.', 'Sick day')) return;
+  setSick(key, true);
+  toast('Marked as a sick day. Get well soon!');
+  done();
 }
 
 export function renderHome(root) {
@@ -209,6 +235,8 @@ export function renderHome(root) {
     }
     if (b.dataset.go === 'log') { logState.date = today; go('log'); }
     if (b.dataset.go === 'records') go('records');
+    if (b.dataset.go === 'sick') markSick(today, () => renderHome(root));
+    if (b.dataset.go === 'unsick') { setSick(today, false); renderHome(root); }
     if (b.dataset.go === 'ready') {
       const r = readiness(cachedRows(), today);
       const n = r ? applyReadiness(r.pct, today) : 0;

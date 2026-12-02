@@ -25,6 +25,15 @@ warm-ups, work sets next to work sets, by position). On by default; Settings →
 **to undo, turn the setting off, or remove `prevFor`/`prevText` and the `.set-prev` span in js/views/log.js and the CSS rule.**
 **Status:** Active, on trial.
 
+## #82 · 2026-12-02 · Sick day
+**Decision:** a day can be marked as sick (`day.sick: true`, store.js `isSick()`/`setSick()`): "Sick today" under the Start
+button on Home (only while no set is done today) and "Mark as sick day" / "Not a sick day" in the day menu. Marking removes the
+exercises with no done sets and the auto name; the block doesn't move. Shown as a dashed thermometer in This week (plus
+"· 1 sick day"), a "Sick day" row in History and in the week headings, a hollow dot in the calendar, and a Sick day screen in
+the log with Undo. Sync sends the day to the coach sheet with title "Sick day" and `sick: true`. cleanupDay keeps sick days.
+**Why:** the user wants a missed workout to show it was because of illness, not skipped for no reason.
+**Status:** Active
+
 ## #81 · 2026-11-24 · Pages workflow runs only by hand
 **Decision:** pages.yml no longer runs on push (workflow_dispatch only). The site is published by GitHub's built-in
 "pages build and deployment" run, which deploys the branch on every push. Partly supersedes #12 (the branch stays the same).

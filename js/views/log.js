@@ -1,8 +1,8 @@
 // Day view: the workout log for one day.
 import {
-  state, save, getDay, cleanupDay, addEntry, getExercise, dayHasWork, isPR, daySummary, records, makeSets,
+  state, save, getDay, dayDone, cleanupDay, addEntry, getExercise, dayHasWork, isPR, daySummary, records, makeSets,
   warmupSets, restFor, dayDuration, isStalled, deloadEntry, setHasData, history, isMainLift, recordInfo,
-  getProgression, isBigLift,
+  getProgression, isBigLift, isSick, setSick,
 } from '../store.js';
 import { todayPlan, startTodayFlow, workoutName } from '../today.js';
 import { openShareImage, shareDateText } from '../shareimg.js';
@@ -18,6 +18,7 @@ import { openExercisePicker } from './picker.js';
 import { openExerciseDetail, openProgressionDialog, progressionText, setText } from './exercises.js';
 import { openSetEditor, levelColor, exLabel, suggestionDelta, platesPerSide } from './seteditor.js';
 import { openAddSheet } from './addsheet.js';
+import { markSick } from './home.js';
 
 export const logState = { date: dateKey() };
 
@@ -250,6 +251,10 @@ function emptyDayHtml(key) {
   const today = dateKey();
   let head;
   let sub;
+  if (isSick(key)) {
+    return `<div class="empty-day log-empty sick-day"><span class="sick-ico">${icon('sick')}</span><h2>Sick day</h2><p>Rest and get well.</p>
+      <button class="text-btn accent" data-act="unsick">Undo</button></div>`;
+  }
   if (key < today) [head, sub] = ['Rest day', 'Recovery is part of the plan.'];
   else if (key > today) [head, sub] = ['Nothing planned yet', 'Add exercises now and they are ready when the day comes.'];
   else {
@@ -438,6 +443,10 @@ export function renderLog(root) {
       ${day?.note ? `<button class="day-note" data-act="day-note">${esc(day.note)}</button>` : ''}
       ${emptyDayHtml(logState.date)}`}
     <div class="fab-wrap wide"><button class="add-bar" data-act="add">${icon('plus')}Add exercise</button></div>`;
+  if (day?.sick && entries.length) {
+    root.querySelector('.topbar').insertAdjacentHTML('afterend', `<div class="sick-banner">${icon('sick')}<span class="grow">Sick day</span>
+      <button class="text-btn accent" data-act="unsick">Undo</button></div>`);
+  }
 
   root.onclick = onClick;
 }
@@ -455,6 +464,7 @@ function onClick(e) {
 
   switch (b.dataset.act) {
     case 'calendar': return openCalendar();
+    case 'unsick': setSick(logState.date, false); return rerender();
     case 'prev-day': return goToDate(addDays(logState.date, -1));
     case 'next-day': return goToDate(addDays(logState.date, 1));
     case 'timers': return go('timers');
@@ -606,8 +616,10 @@ async function openDayMenu() {
   }
   if (key !== dateKey()) items.push({ value: 'today', label: 'Go to today', icon: 'calendar' });
   if (day?.entries.length && key !== dateKey()) items.push({ value: 'copy', label: 'Copy workout to today', icon: 'copy' });
+  if (!dayDone(key) || day?.sick) items.push({ value: 'sick', label: day?.sick ? 'Not a sick day' : 'Mark as sick day', icon: 'sick' });
   if (day?.entries.length) items.push({ value: 'clear', label: 'Clear this day', icon: 'trash', danger: true });
   const v = await menuDialog(null, items);
+  if (v === 'sick') { if (day?.sick) { setSick(key, false); rerender(); } else markSick(key, rerender); }
   if (v === 'comment') editComment();
   if (v === 'note') editDayNote();
   if (v === 'summary') openSummary(key);
@@ -758,7 +770,7 @@ export function openCalendar() {
       const k = `${y}-${pad(mo + 1)}-${pad(d)}`;
       const has = dayHasWork(k);
       if (has) count++;
-      cells += `<button class="cal-day ${has ? 'has' : ''} ${k === today ? 'today' : ''} ${k === logState.date ? 'sel' : ''}" data-day="${k}">${d}</button>`;
+      cells += `<button class="cal-day ${has ? 'has' : isSick(k) ? 'sick' : ''} ${k === today ? 'today' : ''} ${k === logState.date ? 'sel' : ''}" data-day="${k}">${d}</button>`;
     }
     return `
       <div class="cal-head">

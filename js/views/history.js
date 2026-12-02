@@ -1,6 +1,6 @@
 // History: earlier workouts as compact cards, newest first (DECISIONS #36). The app opens here.
 import {
-  state, save, getExercise, dayHasWork, dayDone, daySummary, dayDuration, isPR, getDay, isBigLift,
+  state, save, getExercise, dayHasWork, dayDone, daySummary, dayDuration, isPR, getDay, isBigLift, isSick,
 } from '../store.js';
 import { workoutName, todayPlan, startTodayFlow } from '../today.js';
 import {
@@ -106,6 +106,12 @@ const open = new Set(); // rows opened to show details
 
 function rowHtml(key) {
   const day = getDay(key);
+  if (!dayDone(key)) {
+    const d = parseKey(key);
+    return `<div class="hr hr-sick"><button class="hr-main" data-day="${key}">
+      <span class="hr-l"><span class="hr-date">${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span><b>${icon('sick')} Sick day</b></span>
+    </button></div>`;
+  }
   const mins = dayDuration(day);
   const d = parseKey(key);
   const prs = day.entries.reduce((n, e) => n + (e.sets.some((s) => s.done && isPR(e.ex, key, s)) ? 1 : 0), 0);
@@ -150,7 +156,8 @@ function cardHtml(key) {
 }
 
 export function renderHistory(root) {
-  const days = Object.keys(state.log).filter(dayDone).sort().reverse(); // planned-only days are not workouts yet
+  // Planned-only days are not workouts yet; sick days are listed so a missed workout shows why (DECISIONS #82)
+  const days = Object.keys(state.log).filter((k) => dayDone(k) || isSick(k)).sort().reverse();
   const today = dateKey();
   const hasToday = dayHasWork(today);
   const plan = hasToday ? null : todayPlan(today);
@@ -160,12 +167,17 @@ export function renderHistory(root) {
   const mondayOf = (k) => addDays(k, -((parseKey(k).getDay() + 6) % 7));
   const thisMon = mondayOf(today);
   const perWeek = {};
-  for (const k of days) perWeek[mondayOf(k)] = (perWeek[mondayOf(k)] || 0) + 1;
+  const sickWeek = {};
+  for (const k of days) {
+    const o = dayDone(k) ? perWeek : sickWeek;
+    o[mondayOf(k)] = (o[mondayOf(k)] || 0) + 1;
+  }
   const weekLabel = (mon) => {
-    const n = perWeek[mon];
+    const n = perWeek[mon] || 0;
+    const s = sickWeek[mon] || 0;
     const name = mon === thisMon ? 'This week' : mon === addDays(thisMon, -7) ? 'Last week'
       : `Week of ${parseKey(mon).getDate()} ${MONTHS[parseKey(mon).getMonth()].slice(0, 3)}${mon.slice(0, 4) !== today.slice(0, 4) ? ` ${mon.slice(0, 4)}` : ''}`;
-    return `${name} · ${n} workout${n === 1 ? '' : 's'}`;
+    return `${name} · ${n} workout${n === 1 ? '' : 's'}${s ? ` · ${s} sick day${s === 1 ? '' : 's'}` : ''}`;
   };
 
   root.innerHTML = `
