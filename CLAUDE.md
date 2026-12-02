@@ -85,7 +85,7 @@ android-app/          Android app (Capacitor 8, appId app.loadlog): loads the li
 {
   customExercises: [{ id: 'c-…', name, group, equip, type, desc }],
   customPrograms:  [{ id: 'cp-…', name, desc, level, days, workouts: [{ id, name, exercises: [{ ex, sets, reps }] }] }],
-  log:  { 'YYYY-MM-DD': { title, workout?, note?, duration?, finished?, readiness?, sick?, entries: [{ id, ex, note?, block?, deload?, ss?, sets: [{ w, r, t, d, done, lvl, c?, tags?, at?, last?, pct?, amrap?, goal? }] }] } },
+  log:  { 'YYYY-MM-DD': { title, workout?, note?, duration?, finished?, readiness?, off?, sick?, entries: [{ id, ex, note?, block?, deload?, ss?, sets: [{ w, r, t, d, done, lvl, c?, tags?, at?, last?, pct?, amrap?, goal? }] }] } },
   body: [{ date: 'YYYY-MM-DD', weight?, chest?, waist?, armL?, armR?, thighL?, thighR? }],
   food?: { … },   // left over from the removed Food tab (v39–v40, DECISIONS #59); nothing reads it, keep it untouched
   profile: { name, username, passHash?, salt?, iterations?, created },   // or profileSkipped: true (DECISIONS #45)
@@ -97,6 +97,8 @@ android-app/          Android app (Capacitor 8, appId app.loadlog): loads the li
   settings: { unit: 'kg'|'lb', rest: 90, restMain: 180, autoWarmup: true, maxPlate: 20, sound: true, autoRest: true, textScale: 100, keepAwake: true, planFirst, myProgram?, myBlock?, lastPerSet?, trendLifts?, sheetUrl? }
 }
 ```
+
+`off` = day off with a reason: 'rest' | 'holiday' | 'sick' (`OFF_REASONS` in store.js); `sick: true` is the v63 form of 'sick'.
 
 Exercise `type`: `wr` = weight + reps, `r` = reps only, `t` = time (seconds), `dt` = distance (km) + time.
 For `t` exercises in programs, `reps` means seconds.

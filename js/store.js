@@ -203,22 +203,35 @@ export function getDay(key, create = false) {
 
 export function cleanupDay(key) {
   const d = state.log[key];
-  if (d && !d.entries.length && !d.title && !d.note && !d.sick) delete state.log[key];
+  if (d && !d.entries.length && !d.title && !d.note && !d.sick && !d.off) delete state.log[key];
 }
 
-// Sick day (DECISIONS #82): the day is marked so a missed workout shows why. Planned sets that weren't done are
-// removed; done sets stay. The block doesn't move, so the same block workout is next.
-export const isSick = (key) => !!state.log[key]?.sick;
+// Day off with a reason (DECISIONS #82, #83): the day is marked so a missed workout shows why. Planned sets that weren't
+// done are removed; done sets stay. The block doesn't move, so the same block workout is next.
+// day.off = 'rest' | 'holiday' | 'sick'; v63 stored sick days as day.sick = true, which still counts.
+export const OFF_REASONS = {
+  rest: { label: 'Rest day', short: 'rest', icon: 'rest', sub: 'Recovery is part of the plan.' },
+  holiday: { label: 'Holiday', short: 'holiday', icon: 'travel', sub: 'Enjoy the time off.' },
+  sick: { label: 'Sick day', short: 'sick', icon: 'sick', sub: 'Rest and get well.' },
+};
 
-export function setSick(key, on) {
-  if (on) {
+export function offReason(key) {
+  const d = state.log[key];
+  const r = d?.off || (d?.sick ? 'sick' : null);
+  return OFF_REASONS[r] ? r : null;
+}
+
+export function setOff(key, reason) {
+  if (reason) {
     const day = getDay(key, true);
     day.entries = day.entries.filter((e) => e.sets.some((s) => s.done));
     // The name came from the planned workout; without any exercises left it would say a workout happened
     if (!day.entries.length) { delete day.workout; day.title = ''; }
-    day.sick = true;
+    delete day.sick;
+    day.off = reason;
   } else if (state.log[key]) {
     delete state.log[key].sick;
+    delete state.log[key].off;
     cleanupDay(key);
   }
   save();

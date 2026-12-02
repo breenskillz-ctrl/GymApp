@@ -1,9 +1,9 @@
 // Home (start page, DECISIONS #57, #70): greeting, today's workout with one "Start" button, this week, latest record.
 import {
-  state, getDay, getExercise, dayDone, isPR, setHasData, warmupSets, isSick, setSick,
+  state, getDay, getExercise, dayDone, isPR, setHasData, warmupSets, offReason, setOff, OFF_REASONS,
 } from '../store.js';
 import {
-  esc, icon, dateKey, addDays, parseKey, fmtDate, fmtNum, go, toast, confirmDialog,
+  esc, icon, dateKey, addDays, parseKey, fmtDate, fmtNum, go, toast, confirmDialog, menuDialog,
 } from '../utils.js';
 import { profileName } from '../profile.js';
 import { logState } from './log.js';
@@ -70,14 +70,16 @@ function todayCardHtml(today) {
   const day = getDay(today);
   const wd = WD[parseKey(today).getDay()].toUpperCase();
   const block = myBlock();
-  const sickBtn = `<button class="text-btn tc-sick" data-go="sick">${icon('sick')} Sick today</button>`;
-  if (day?.sick) {
+  const sickBtn = `<button class="text-btn tc-sick" data-go="off">Not training today?</button>`;
+  const off = offReason(today);
+  if (off) {
+    const R = OFF_REASONS[off];
     let next = '';
     try { const bd = todayPlan(today).bd; if (bd) next = ` The block waits: Week ${bd.w + 1} Day ${bd.d + 1} is next.`; } catch { /* no plan */ }
     return `<section class="today-card quiet sick-card">
       <div class="tc-kicker">Today · ${wd}</div>
-      <h2 class="tc-title">${icon('sick')} Sick day</h2>
-      <p class="muted tc-empty">Rest and get well.${next}</p>
+      <h2 class="tc-title">${icon(R.icon)} ${R.label}</h2>
+      <p class="muted tc-empty">${R.sub}${next}</p>
       <button class="btn ghost block tc-btn" data-go="unsick">Undo – I’m training today</button>
     </section>`;
   }
@@ -136,16 +138,16 @@ function weekHtml(today) {
   const mon = addDays(today, -((d.getDay() + 6) % 7));
   const keys = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
   const doneN = keys.filter(dayDone).length;
-  const sickN = keys.filter((k) => isSick(k) && !dayDone(k)).length;
+  const offs = offSummary(keys.filter((k) => !dayDone(k)));
   const block = myBlock();
   const target = block ? block.weeks[block.pos.w].days.length
     : myProgram()?.workouts.filter((w) => weekdayOf(w.name) != null && w.exercises.some((x) => x.ex !== 'walking')).length || 0;
   return `<section class="home-card week-card">
-    <div class="wc-head"><b>This week</b><span class="muted">${doneN}${target ? ` of ${target}` : ''} workout${(target || doneN) === 1 ? '' : 's'}${sickN ? ` · ${sickN} sick day${sickN === 1 ? '' : 's'}` : ''}</span></div>
+    <div class="wc-head"><b>This week</b><span class="muted">${doneN}${target ? ` of ${target}` : ''} workout${(target || doneN) === 1 ? '' : 's'}${offs ? ` · ${offs}` : ''}</span></div>
     <div class="wc-days">${keys.map((k) => {
-      const sick = isSick(k) && !dayDone(k);
+      const sick = !dayDone(k) && offReason(k);
       const cls = dayDone(k) ? 'done' : sick ? `sick${k === today ? ' today' : ''}` : k === today ? 'today' : getDay(k)?.entries.length ? 'planned' : '';
-      return `<button class="wc-day" data-day="${k}"><span>${WD[parseKey(k).getDay()][0]}</span><i class="${cls}">${dayDone(k) ? icon('check') : sick ? icon('sick') : ''}</i></button>`;
+      return `<button class="wc-day" data-day="${k}"><span>${WD[parseKey(k).getDay()][0]}</span><i class="${cls}">${dayDone(k) ? icon('check') : sick ? icon(OFF_REASONS[sick].icon) : ''}</i></button>`;
     }).join('')}</div>
   </section>`;
 }
@@ -181,12 +183,23 @@ function latestRecord(today) {
   return null;
 }
 
-// Mark a day as sick; asks first when it has planned exercises (they are removed)
-export async function markSick(key, done) {
+// "1 rest · 1 sick" for days off with a reason (DECISIONS #83)
+export function offSummary(keys) {
+  const n = {};
+  for (const k of keys) { const r = offReason(k); if (r) n[r] = (n[r] || 0) + 1; }
+  return Object.entries(n).map(([r, c]) => `${c} ${OFF_REASONS[r].short}`).join(' · ');
+}
+
+const OFF_TOAST = { rest: 'Recover well!', holiday: 'Enjoy!', sick: 'Get well soon!' };
+
+// Mark a day off with a reason; asks first when it has planned exercises (they are removed)
+export async function markOff(key, done) {
+  const reason = await menuDialog('Not training – why?', Object.entries(OFF_REASONS).map(([value, r]) => ({ value, label: r.label, icon: r.icon })));
+  if (!reason) return;
   const planned = getDay(key)?.entries.some((e) => !e.sets.some((s) => s.done));
-  if (planned && !await confirmDialog('Mark as a sick day? The planned exercises that aren’t done are removed.', 'Sick day')) return;
-  setSick(key, true);
-  toast('Marked as a sick day. Get well soon!');
+  if (planned && !await confirmDialog('The planned exercises that aren’t done are removed.', 'OK')) return;
+  setOff(key, reason);
+  toast(`${OFF_REASONS[reason].label}. ${OFF_TOAST[reason]}`);
   done();
 }
 
@@ -235,8 +248,8 @@ export function renderHome(root) {
     }
     if (b.dataset.go === 'log') { logState.date = today; go('log'); }
     if (b.dataset.go === 'records') go('records');
-    if (b.dataset.go === 'sick') markSick(today, () => renderHome(root));
-    if (b.dataset.go === 'unsick') { setSick(today, false); renderHome(root); }
+    if (b.dataset.go === 'off') markOff(today, () => renderHome(root));
+    if (b.dataset.go === 'unsick') { setOff(today, null); renderHome(root); }
     if (b.dataset.go === 'ready') {
       const r = readiness(cachedRows(), today);
       const n = r ? applyReadiness(r.pct, today) : 0;
