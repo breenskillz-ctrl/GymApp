@@ -118,6 +118,7 @@ export const EXERCISES = [
   E('seated-cable-row', 'Seated Row', 'Back', 'Upper back', 'Cable', 'wr', 'Pull the handle towards your stomach and squeeze your shoulder blades together.'),
   E('machine-row', 'Seated Row', 'Back', 'Upper back', 'Machine', 'wr', 'Chest-supported row in a machine.'),
   E('t-bar-row', 'T-Bar Row', 'Back', 'Upper back', 'Machine', 'wr', 'Row with a T-bar or landmine for a thick back.'),
+  E('chest-supported-row', 'Chest-Supported Row', 'Back', 'Upper back', 'Dumbbell', 'wr', 'Lie face down on an incline bench and row two dumbbells. The bench takes the lower back out of it.'),
   E('back-extension', 'Hyperextension', 'Back', 'Lower back', 'Bodyweight', 'r', 'On a back extension bench, lower your upper body and raise it to a straight line.'),
   E('good-morning', 'Good Morning', 'Back', 'Lower back', 'Barbell', 'wr', 'Bar on your upper back, hinge forward at the hips with a flat back and stand back up.'),
   E('shrugs', 'Shrug', 'Back', 'Traps', 'Dumbbell', 'wr', 'Raise your shoulders straight up towards your ears and lower under control.'),
