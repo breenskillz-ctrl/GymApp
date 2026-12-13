@@ -2,10 +2,13 @@
 // After an update the app shows the entries the user has not seen yet, once.
 import { esc, icon, openModal } from './utils.js';
 
-export const APP_VERSION = 65;
+export const APP_VERSION = 66;
 const SEEN = 'gymapp.seenVersion'; // per device, not part of backups
 
 export const CHANGELOG = [
+  { v: 66, date: '2026-12-13', items: [
+    'Chest-Supported Row now also comes with a barbell.',
+  ] },
   { v: 65, date: '2026-12-13', items: [
     'New exercise: Chest-Supported Row (Back).',
   ] },

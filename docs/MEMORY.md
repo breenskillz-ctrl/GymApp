@@ -25,7 +25,7 @@ _Last updated: 2026-11-10 (v53 published: readiness on Home, DECISIONS #71. Kode
 
 ## Current status
 
-- **v65 (2026-12-13):** new built-in exercise Chest-Supported Row (`chest-supported-row`, Back, Dumbbell), asked for by the user. Published.
+- **v65–v66 (2026-12-13):** new built-in exercise Chest-Supported Row, Dumbbell (`chest-supported-row`) and Barbell (`chest-supported-row-bb`), asked for by the user. Published.
 - **v64 (2026-12-02):** "Not training today?" with reasons rest day / holiday / sick day (DECISIONS #83). Published 2026-12-02.
 - **v63 (2026-12-02):** sick day button on Home + day menu (DECISIONS #82). Published 2026-12-02.
 - **v62 (2026-11-24):** tester fixes (16 px inputs, bar start 20 kg, whole-number axes, 40 px buttons, search on top), last time under each set (on trial, setting to turn off), share workout as image (DECISIONS #77–#79), Replace exercise rebuilds the sets (#80). App stays English. Published 2026-11-24 (live via GitHub's built-in branch build; pages.yml is now manual only, DECISIONS #81).
