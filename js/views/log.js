@@ -19,6 +19,7 @@ import { openExerciseDetail, openProgressionDialog, progressionText, setText } f
 import { openSetEditor, levelColor, exLabel, suggestionDelta, platesPerSide } from './seteditor.js';
 import { openAddSheet } from './addsheet.js';
 import { markOff } from './home.js';
+import { flagDone, playPending, popDigits } from '../motion.js';
 
 export const logState = { date: dateKey() };
 
@@ -408,6 +409,7 @@ export function openSummary(key = logState.date) {
     className: 'small',
     onMount(m, close) {
       m.querySelector('[data-close]').onclick = close;
+      popDigits(m.querySelector('.day-tiles'));
       m.querySelector('[data-note]').onclick = () => { close(); editDayNote(); };
       m.querySelector('[data-share]').onclick = () => { close(); shareWorkout(key); };
     },
@@ -449,6 +451,7 @@ export function renderLog(root) {
     root.querySelector('.topbar').insertAdjacentHTML('afterend', `<div class="sick-banner">${icon(off.icon)}<span class="grow">${off.label}</span>
       <button class="text-btn accent" data-act="unsick">Undo</button></div>`);
   }
+  playPending(root);
 
   root.onclick = onClick;
 }
@@ -549,7 +552,9 @@ function tickSet(entry, i) {
     s.at = Date.now();
     s.lvl = s.lvl || 'normal';
     delete s.last;
-    if (isPR(entry.ex, date, s)) toast('🏆 New record!');
+    const pr = isPR(entry.ex, date, s);
+    flagDone(entry.id, i, pr);
+    if (pr) toast('🏆 New record!');
     const sec = restFor(entry, date);
     if (s.lvl !== 'warmup' && sec && state.settings.autoRest && date === dateKey()) startRest(sec);
   }
@@ -570,6 +575,7 @@ function logAll(entry, msg = 'All sets logged') {
   const now = Date.now();
   let pr = false;
   let work = false;
+  flagDone(entry.id, plannedSets(entry).map((s) => entry.sets.indexOf(s)));
   for (const s of plannedSets(entry)) {
     s.done = true;
     s.at = now;
@@ -578,6 +584,7 @@ function logAll(entry, msg = 'All sets logged') {
     if (s.lvl !== 'warmup') work = true;
     if (isPR(entry.ex, date, s)) pr = true;
   }
+  if (pr) flagDone(entry.id, entry.sets.map((s, i) => (s.at === now ? i : -1)).filter((i) => i >= 0), true);
   save();
   afterLog();
   toast(pr ? '🏆 Logged – new record!' : msg);

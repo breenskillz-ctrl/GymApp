@@ -25,6 +25,7 @@ _Last updated: 2026-11-10 (v53 published: readiness on Home, DECISIONS #71. Kode
 
 ## Current status
 
+- **v67 (2026-12-14):** motion touches incl. menus growing from the tapped button (DECISIONS #84). Clips shown, waiting for approval to publish.
 - **v65–v66 (2026-12-13):** new built-in exercise Chest-Supported Row, Dumbbell (`chest-supported-row`) and Barbell (`chest-supported-row-bb`), asked for by the user. Published.
 - **v64 (2026-12-02):** "Not training today?" with reasons rest day / holiday / sick day (DECISIONS #83). Published 2026-12-02.
 - **v63 (2026-12-02):** sick day button on Home + day menu (DECISIONS #82). Published 2026-12-02.

@@ -1142,3 +1142,32 @@ body.auth-open { overflow: hidden; }
   border-radius: 12px; color: var(--text2); font-size: calc(14px * var(--fs)); }
 .sick-banner .ico { color: var(--muted); }
 .sick-day .sick-ico .ico { width: 36px; height: 36px; color: var(--muted); }
+
+/* ---------- v67: motion (DECISIONS #84) ---------- */
+.set-col.just-done { animation: set-pop .34s cubic-bezier(.3, 1.6, .5, 1) var(--delay, 0ms) both; }
+.set-col.just-done .set-ok, .set-col.just-done .set-tick { animation: badge-in .26s cubic-bezier(.3, 1.7, .5, 1) var(--delay, 0ms) both; }
+.draw-check path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw-check .3s ease-out calc(var(--delay, 0ms) + 120ms) forwards; }
+@keyframes set-pop { from { transform: scale(.9); } to { transform: scale(1); } }
+@keyframes badge-in { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes draw-check { to { stroke-dashoffset: 0; } }
+.confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 200; }
+.pop-d { display: inline-block; font-style: normal; animation: digit-in .42s cubic-bezier(.3, 1.5, .5, 1) calc(var(--i) * 45ms + 120ms) both; }
+@keyframes digit-in { from { opacity: 0; transform: translateY(.55em); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+/* Toast: springs in, leaves faster than it arrives */
+.toast { opacity: 0; transition: transform .18s ease-in, opacity .18s ease-in; }
+.toast.show { opacity: 1; transition: transform .42s cubic-bezier(.25, 1.45, .5, 1), opacity .12s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .set-col.just-done, .set-col.just-done .set-ok, .set-col.just-done .set-tick, .pop-d { animation: none; }
+  .draw-check path { animation: none; stroke-dashoffset: 0; }
+  .toast, .toast.show { transition: opacity .15s; }
+}
+/* Menus grow out of the button that opened them and shrink back faster; items follow one after another */
+.modal.dialog.menu-dialog { transform: scale(.3); opacity: 0; transition: transform .16s ease-in, opacity .14s ease-in; }
+.modal-backdrop.open .modal.dialog.menu-dialog { transform: none; opacity: 1;
+  transition: transform .3s cubic-bezier(.25, 1.25, .5, 1), opacity .12s ease-out; }
+.menu-dialog .menu button { animation: menu-item .22s ease-out calc(var(--k, 0) * 25ms + 70ms) both; }
+@keyframes menu-item { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .modal.dialog.menu-dialog, .modal-backdrop.open .modal.dialog.menu-dialog { transform: none; transition: opacity .15s; }
+  .menu-dialog .menu button { animation: none; }
+}

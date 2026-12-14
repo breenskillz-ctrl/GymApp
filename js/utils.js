@@ -222,15 +222,23 @@ export function promptDialog(title, value = '', { placeholder = '', okLabel = 'S
 }
 
 // Pick one option from a list. Resolves with the chosen value, or null.
+// Where the last tap was, so a menu can grow out of the button that opened it (DECISIONS #84)
+let lastTap = null;
+document.addEventListener('pointerdown', (e) => { lastTap = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+
 export function menuDialog(title, items, text = '') {
   return new Promise((resolve) => {
     let result = null;
     openModal(`
       ${title ? `<h2 class="dialog-title">${esc(title)}</h2>` : ''}
       ${text ? `<p class="sub" style="margin:-6px 0 12px">${esc(text)}</p>` : ''}
-      <div class="menu">${items.map((it) => `<button data-v="${esc(it.value)}" class="${it.danger ? 'danger-text' : ''}">${it.icon ? icon(it.icon) : ''}${esc(it.label)}</button>`).join('')}</div>`, {
-      className: 'dialog',
+      <div class="menu">${items.map((it, k) => `<button data-v="${esc(it.value)}" class="${it.danger ? 'danger-text' : ''}" style="--k:${k}">${it.icon ? icon(it.icon) : ''}${esc(it.label)}</button>`).join('')}</div>`, {
+      className: 'dialog menu-dialog',
       onMount(m, close) {
+        if (lastTap && Date.now() - lastTap.t < 1000) {
+          const r = m.getBoundingClientRect();
+          m.style.transformOrigin = `${Math.round(lastTap.x - r.left)}px ${Math.round(lastTap.y - r.top)}px`;
+        }
         m.querySelector('.menu').addEventListener('click', (e) => {
           const b = e.target.closest('[data-v]');
           if (!b) return;

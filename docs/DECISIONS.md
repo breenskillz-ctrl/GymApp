@@ -25,6 +25,16 @@ warm-ups, work sets next to work sets, by position). On by default; Settings →
 **to undo, turn the setting off, or remove `prevFor`/`prevText` and the `.set-prev` span in js/views/log.js and the CSS rule.**
 **Status:** Active, on trial.
 
+## #84 · 2026-12-14 · Small motion touches
+**Decision:** js/motion.js adds short animations, inspired by a video the user shared ("20 high craft transitions"):
+the check badge draws itself and the chip pops when a set is marked done (flagDone() in tickSet/logAll/set editor,
+playPending() at the end of renderLog); plate-coloured confetti from the chip on a new record; digits pop in on the
+workout summary tiles (popDigits()); the toast springs in and leaves faster; menus (menuDialog) grow out of the tapped
+button (last pointerdown sets transform-origin) with items following one after another. Hover-only effects from the video were left
+out (no hover on phones). Everything is off with prefers-reduced-motion.
+**Why:** the user asked for these after seeing the video; logging a set is the most frequent action, so it gets the polish.
+**Status:** Active
+
 ## #83 · 2026-12-02 · Day off with a reason (generalises #82)
 **Decision:** "Sick today" became "Not training today?", which opens a menu: Rest day, Holiday, Sick day (the user wanted
 exactly these three; a first draft with travel/injured/no time was dropped). Stored as `day.off` ('rest' | 'holiday' | 'sick');

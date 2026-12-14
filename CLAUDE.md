@@ -60,6 +60,7 @@ js/photodb.js         Progress photos in IndexedDB (addPhoto/allPhotos/deletePho
 js/wakelock.js        Screen wake lock while today has exercises (settings.keepAwake)
 js/timer.js           Global rest timer (bottom bar; adds body.resting so the FAB moves up)
 js/charts.js          lineChart(), barChart(), multiLineChart(), stackedBarChart() on canvas
+js/motion.js          Small animations: flagDone()/playPending() (set done), confetti() (record), popDigits(); menus grow from the tap (utils) (DECISIONS #84)
 js/shareimg.js        Share a workout as an image: drawWorkout() on canvas, openShareImage() sheet (DECISIONS #79)
 js/today.js           Today's workout: weekdayOf(), myProgram(), todayPlan(), startToday(), startTodayFlow(), myBlock(), workoutName() (DECISIONS #70, #75, #76)
 js/readiness.js       Readiness from the watch via the coach sheet (GET ?read=garmin): garminRows(), readiness(), applyReadiness() (#71)

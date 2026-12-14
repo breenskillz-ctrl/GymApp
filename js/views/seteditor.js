@@ -4,6 +4,7 @@ import { state, save, getExercise, history, lastSets, isPR, restFor } from '../s
 import { esc, icon, openModal, num, parseTime, fmtTime, fmtNum, e1rm, toast, dateKey, fmtDate } from '../utils.js';
 import { startRest } from '../timer.js';
 import { setText } from './exercises.js';
+import { flagDone } from '../motion.js';
 
 // Which fields each exercise type has: [field, label, step]
 function fieldsFor(type) {
@@ -259,7 +260,9 @@ export function openSetEditor(date, entry, index, onDone) {
         if (editing) entry.sets[index] = set; else entry.sets.push(set);
         save();
         close();
-        if (done && isPR(entry.ex, date, set)) toast('🏆 New record!');
+        const pr = done && isPR(entry.ex, date, set);
+        if (done && !existing?.done) flagDone(entry.id, editing ? index : entry.sets.length - 1, pr);
+        if (pr) toast('🏆 New record!');
         const sec = restFor(entry, date);
         if (done && !existing?.done && sec && state.settings.autoRest && date === dateKey() && lvl !== 'warmup') startRest(sec);
         onDone?.();
