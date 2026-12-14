@@ -25,6 +25,15 @@ warm-ups, work sets next to work sets, by position). On by default; Settings →
 **to undo, turn the setting off, or remove `prevFor`/`prevText` and the `.set-prev` span in js/views/log.js and the CSS rule.**
 **Status:** Active, on trial.
 
+## #85 · 2026-12-14 · Ranked exercise search
+**Decision:** one search for the "+" sheet and the exercise picker: store.js `searchExercises(query, list)`. Tiers: name starts
+with the text → a word in the name starts with it → every typed word starts a name word → name contains it → words match
+name + equipment → match anywhere (group, sub). Within a tier: favourites, most used, curated order. Short forms (db, bb, kb,
+sm, bw, ohp, rdl) and a trailing plural "s" ("triceps") are tried as well; accents are ignored.
+**Why:** the user's girlfriend searched "tri" and got Close-Grip Bench Press first: the old search matched the muscle group
+"Triceps" and kept the curated group order, so name matches were not preferred.
+**Status:** Active
+
 ## #84 · 2026-12-14 · Small motion touches
 **Decision:** js/motion.js adds short animations, inspired by a video the user shared ("20 high craft transitions"):
 the check badge draws itself and the chip pops when a set is marked done (flagDone() in tickSet/logAll/set editor,

@@ -4,7 +4,7 @@
 import { GROUPS, GROUP_COLORS, SUBGROUPS } from '../data.js';
 import {
   state, save, getDay, cleanupDay, addEntry, allExercises, getExercise, daysSinceGroups, recentExercises, dayHasWork,
-  lastDoneMap, isFavorite, toggleFavorite, deleteExercise,
+  lastDoneMap, isFavorite, toggleFavorite, deleteExercise, searchExercises,
 } from '../store.js';
 import {
   esc, icon, openModal, fmtDate, promptDialog, menuDialog, confirmDialog, toast, dateKey, parseKey,
@@ -134,11 +134,10 @@ export function openAddSheet(date, onAdded, { mode = 'add', page: startPage = nu
           list = recentExercises().map(getExercise);
         } else if (page.kind === 'search') {
           title = 'Search';
-          const q = query.trim().toLowerCase();
-          list = q ? allExercises().filter((e) => `${e.name} ${e.equip} ${e.group} ${e.sub || ''}`.toLowerCase().includes(q)) : [];
+          list = query.trim() ? searchExercises(query) : [];
         }
         // Favourites first, otherwise keep the curated order
-        if (page.kind !== 'recent') list = [...list.filter((e) => isFavorite(e.id)), ...list.filter((e) => !isFavorite(e.id))];
+        if (page.kind !== 'recent' && page.kind !== 'search') list = [...list.filter((e) => isFavorite(e.id)), ...list.filter((e) => !isFavorite(e.id))];
         const empty = page.kind === 'search' && !query.trim() ? 'Type to search all exercises.' : 'No exercises here.';
         body.innerHTML = `${header(title, back)}
           ${page.kind === 'search' ? `<input class="input search" type="search" placeholder="Search exercises…" value="${esc(query)}">` : ''}

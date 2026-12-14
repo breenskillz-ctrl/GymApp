@@ -46,7 +46,8 @@ js/app.js             Startup, navigation (navigate(view); views call go(view) f
 js/data.js            EXERCISES (236, curated order, with sub + equip), PROGRAMS, GROUPS (9) + GROUP_COLORS, SUBGROUPS,
                       LEVELS (set intensity), SET_TAGS (set variants, #51), EQUIPMENT, TYPES
 js/store.js           State, load/save + migrate(), CRUD, history(), records(), isPR(), daySummary(), daysSinceGroups(),
-                      getProgression()/progressSet()/makeSets(): suggested sets via per-exercise rep ranges (DECISIONS #20, #21)
+                      getProgression()/progressSet()/makeSets(): suggested sets via per-exercise rep ranges (DECISIONS #20, #21),
+                      searchExercises(): ranked search for the add sheet and picker (DECISIONS #85)
 js/utils.js           Dates, formatting, esc(), openModal(), confirmDialog(), promptDialog(), menuDialog(), topBar(), toast()
 js/icons.js           Our own SVG art: groupIcon(), exerciseThumb() (zoomed muscle map), programArt()
 js/musclemap.js       Muscle maps: muscleSvg(ex, crop) thumbnails, muscleDetail(ex) close-up, musclesFor(ex) (DECISIONS #42, #43)

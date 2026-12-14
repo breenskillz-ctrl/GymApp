@@ -1,6 +1,6 @@
 // Modal for picking one or more exercises from the library.
 import { GROUPS, GROUP_COLORS } from '../data.js';
-import { allExercises } from '../store.js';
+import { allExercises, searchExercises } from '../store.js';
 import { esc, openModal, icon } from '../utils.js';
 import { exerciseThumb } from '../icons.js';
 import { exLabel } from './seteditor.js';
@@ -32,9 +32,7 @@ export function exerciseListHtml(list, selected = new Set()) {
 }
 
 export function filterExercises(query, group) {
-  const q = query.trim().toLowerCase();
-  return allExercises().filter((e) => (!group || e.group === group)
-    && (!q || e.name.toLowerCase().includes(q) || e.equip.toLowerCase().includes(q) || e.group.toLowerCase().includes(q)));
+  return searchExercises(query, allExercises().filter((e) => !group || e.group === group));
 }
 
 export function groupChips(active) {

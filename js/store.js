@@ -567,3 +567,48 @@ export function deloadEntry(entry) {
   entry.deload = true;
   save();
 }
+
+// Ranked exercise search (DECISIONS #85). Names count before muscle group and equipment: "tri" finds Tricep … first,
+// not Close-Grip Bench Press because it is filed under Triceps. Tiers, best first:
+// 0 name starts with the text · 1 a word in the name starts with it · 2 every word typed starts a word in the name ·
+// 3 the name contains it · 4 every word typed starts a word in name + equipment · 5 match anywhere (group, sub, equipment).
+// Within a tier: favourites, then the exercises used most, then the curated order.
+const normText = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9æøå]+/g, ' ').trim();
+
+const SEARCH_ALIAS = { db: 'dumbbell', bb: 'barbell', kb: 'kettlebell', ez: 'ez', sm: 'smith', bw: 'bodyweight', ohp: 'overhead press', rdl: 'romanian deadlift' };
+
+export function searchExercises(query, list = allExercises()) {
+  const raw = normText(query);
+  if (!raw) return list;
+  // Short forms and plurals: "db row" = "dumbbell row", "triceps" also matches "Tricep …"
+  const variants = [...new Set([raw, raw.split(' ').map((t) => SEARCH_ALIAS[t] || t).join(' '),
+    raw.split(' ').map((t) => SEARCH_ALIAS[t] || (t.length > 3 && t.endsWith('s') ? t.slice(0, -1) : t)).join(' ')])];
+  const ranked = variants.map((v) => rankExercises(v, list));
+  const best = new Map();
+  for (const r of ranked) for (const x of r) { const o = best.get(x.e.id); if (!o || x.tier < o.tier) best.set(x.e.id, x); }
+  return [...best.values()].sort((a, b) => a.tier - b.tier || a.fav - b.fav || b.used - a.used || a.i - b.i).map((x) => x.e);
+}
+
+function rankExercises(q, list) {
+  const toks = q.split(' ');
+  const used = {};
+  for (const d of Object.values(state.log)) for (const e of d.entries || []) used[e.ex] = (used[e.ex] || 0) + 1;
+  const fav = new Set(state.favorites || []);
+  const out = [];
+  list.forEach((e, i) => {
+    const name = normText(e.name);
+    const words = name.split(' ');
+    const ne = `${name} ${normText(e.equip)}`.split(' ');
+    const all = normText(`${e.name} ${e.equip} ${e.group} ${e.sub || ''}`);
+    const pre = (ws) => toks.every((t) => ws.some((w) => w.startsWith(t)));
+    let tier = -1;
+    if (name.startsWith(q)) tier = 0;
+    else if (toks.length === 1 && words.some((w) => w.startsWith(q))) tier = 1;
+    else if (toks.length > 1 && pre(words)) tier = 2;
+    else if (name.includes(q)) tier = 3;
+    else if (pre(ne)) tier = 4;
+    else if (toks.every((t) => all.includes(t))) tier = 5;
+    if (tier >= 0) out.push({ e, i, tier, fav: fav.has(e.id) ? 0 : 1, used: used[e.id] || 0 });
+  });
+  return out;
+}
