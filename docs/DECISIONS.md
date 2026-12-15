@@ -25,6 +25,13 @@ warm-ups, work sets next to work sets, by position). On by default; Settings →
 **to undo, turn the setting off, or remove `prevFor`/`prevText` and the `.set-prev` span in js/views/log.js and the CSS rule.**
 **Status:** Active, on trial.
 
+## #86 · 2026-12-15 · Finish workout by hand (replaces the auto-summary from #72)
+**Decision:** logging the last planned set no longer sets `day.finished` or opens the summary. Today's list ends with a
+"Finish workout" button (when at least one work set is done); it asks first if planned sets are left, then sets
+`day.finished`, stops the rest timer and opens the summary. Afterwards the button reads "Workout finished · Summary".
+**Why:** the user found the automatic finish wrong: a workout often goes on after the planned sets (extra sets or exercises).
+**Status:** Active
+
 ## #85 · 2026-12-14 · Ranked exercise search
 **Decision:** one search for the "+" sheet and the exercise picker: store.js `searchExercises(query, list)`. Tiers: name starts
 with the text → a word in the name starts with it → every typed word starts a name word → name contains it → words match

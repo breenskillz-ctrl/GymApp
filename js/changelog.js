@@ -2,10 +2,13 @@
 // After an update the app shows the entries the user has not seen yet, once.
 import { esc, icon, openModal } from './utils.js';
 
-export const APP_VERSION = 68;
+export const APP_VERSION = 69;
 const SEEN = 'gymapp.seenVersion'; // per device, not part of backups
 
 export const CHANGELOG = [
+  { v: 69, date: '2026-12-15', items: [
+    'The workout no longer finishes by itself when the last set is done. Tap “Finish workout” at the bottom when you are done; it shows the summary and stops the rest timer.',
+  ] },
   { v: 68, date: '2026-12-14', items: [
     'Better search: exercises whose name starts with what you type come first (“tri” → Tricep …), then other name matches, and muscle group last. Short forms work too: db, bb, kb, rdl, ohp.',
   ] },

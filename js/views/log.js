@@ -6,7 +6,7 @@ import {
 } from '../store.js';
 import { todayPlan, startTodayFlow, workoutName } from '../today.js';
 import { openShareImage, shareDateText } from '../shareimg.js';
-import { startRest } from '../timer.js';
+import { startRest, stopRest } from '../timer.js';
 import {
   esc, icon, openModal, confirmDialog, dateKey, addDays, fmtTime, fmtNum, toast,
   parseKey, MONTHS, pad, go, promptDialog, menuDialog,
@@ -311,16 +311,30 @@ function summaryTiles(day, sum, mins) {
     <div><b class="${recs ? 'gold' : ''}">${recs}</b><span>record${recs === 1 ? '' : 's'}</span></div></div>`;
 }
 
-// After a set is logged: rerender, and when the last planned set of today is done, show the summary once (DECISIONS #72)
+// After a set is logged. The workout is no longer finished automatically: the user taps "Finish workout" (DECISIONS #86)
 function afterLog() {
   rerender();
+}
+
+// "Finish workout" at the end of today's list; once finished it turns into a link to the summary
+function finishHtml(key, day) {
+  if (key !== dateKey() || !day?.entries.some((e) => workSets(e).some((s) => s.done))) return '';
+  return day.finished
+    ? `<button class="btn ghost block finish-btn" data-act="summary">${icon('check')} Workout finished · Summary</button>`
+    : `<button class="btn primary block finish-btn" data-act="finish">${icon('check')} Finish workout</button>`;
+}
+
+async function finishWorkout() {
   const key = logState.date;
   const day = getDay(key);
-  if (key !== dateKey() || !day || day.finished) return;
-  if (day.entries.some((e) => plannedSets(e).length) || !day.entries.some((e) => workSets(e).some((s) => s.done))) return;
+  if (!day) return;
+  const left = day.entries.reduce((n, e) => n + plannedSets(e).length, 0);
+  if (left && !await confirmDialog(`${left} planned set${left === 1 ? ' is' : 's are'} not done. Finish the workout anyway?`, 'Finish')) return;
   day.finished = Date.now();
   save();
-  setTimeout(() => openSummary(key), 350);
+  stopRest();
+  rerender();
+  openSummary(key);
 }
 
 // The best work set of a card, to compare with last time
@@ -441,7 +455,8 @@ export function renderLog(root) {
       ${summaryTiles(day, sum, mins)}
       ${day.title ? `<button class="day-comment" data-act="comment">${esc(day.title)}</button>` : ''}
       ${day.note ? `<button class="day-note" data-act="day-note">${esc(day.note)}</button>` : ''}
-      <div class="entries">${entriesHtml(entries)}</div>` : `
+      <div class="entries">${entriesHtml(entries)}</div>
+      ${finishHtml(key, day)}` : `
       ${day?.title ? `<button class="day-comment" data-act="comment">${esc(day.title)}</button>` : ''}
       ${day?.note ? `<button class="day-note" data-act="day-note">${esc(day.note)}</button>` : ''}
       ${emptyDayHtml(logState.date)}`}
@@ -477,6 +492,8 @@ function onClick(e) {
       return startTodayFlow(date, () => { toast('Workout ready – tap a set to log it'); rerender(); });
     case 'day-menu': return openDayMenu();
     case 'records': return openDayRecords();
+    case 'finish': return finishWorkout();
+    case 'summary': return openSummary(logState.date);
     case 'comment': return editComment();
     case 'day-note': return editDayNote();
     case 'entry-note': return editEntryNote(entry);
