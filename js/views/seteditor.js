@@ -1,7 +1,7 @@
 // Set editor dialog: add or edit one set (weight/reps/time/distance, comment, intensity level).
 import { LEVELS, SET_TAGS } from '../data.js';
-import { state, save, getExercise, history, lastSets, isPR, restFor } from '../store.js';
-import { esc, icon, openModal, num, parseTime, fmtTime, fmtNum, e1rm, toast, dateKey, fmtDate } from '../utils.js';
+import { state, save, getExercise, history, lastSets, isPR, restFor, isLiveDay } from '../store.js';
+import { esc, icon, openModal, num, parseTime, fmtTime, fmtNum, e1rm, toast, fmtDate } from '../utils.js';
 import { startRest } from '../timer.js';
 import { setText } from './exercises.js';
 import { flagDone } from '../motion.js';
@@ -264,7 +264,7 @@ export function openSetEditor(date, entry, index, onDone) {
         if (done && !existing?.done) flagDone(entry.id, editing ? index : entry.sets.length - 1, pr);
         if (pr) toast('🏆 New record!');
         const sec = restFor(entry, date);
-        if (done && !existing?.done && sec && state.settings.autoRest && date === dateKey() && lvl !== 'warmup') startRest(sec);
+        if (done && !existing?.done && sec && state.settings.autoRest && isLiveDay(date) && lvl !== 'warmup') startRest(sec);
         onDone?.();
       });
     },

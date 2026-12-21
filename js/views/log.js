@@ -2,7 +2,7 @@
 import {
   state, save, getDay, dayDone, cleanupDay, addEntry, getExercise, dayHasWork, isPR, daySummary, records, makeSets,
   warmupSets, restFor, dayDuration, isStalled, deloadEntry, setHasData, history, isMainLift, recordInfo,
-  getProgression, isBigLift, offReason, setOff, OFF_REASONS,
+  getProgression, isBigLift, offReason, setOff, OFF_REASONS, isLiveDay,
 } from '../store.js';
 import { todayPlan, startTodayFlow, workoutName } from '../today.js';
 import { openShareImage, shareDateText } from '../shareimg.js';
@@ -271,12 +271,12 @@ function emptyDayHtml(key) {
       <p class="muted log-start-sub">${esc([plan.bd?.day.name, plan.workout?.name, plan.pick && `a day from ${plan.pick.name}`].filter(Boolean).join(' + '))}</p>` : ''}</div>`;
 }
 
-// Minutes from the first done set: to now while the workout is going on today, else to the last set
+// Minutes from the first done set: to now while the workout is going on, else to the last set
 function liveMinutes(day) {
   if (day?.duration) return day.duration;
   const times = (day?.entries || []).flatMap((e) => e.sets.filter((s) => s.done && s.at).map((s) => s.at));
   if (!times.length) return null;
-  const going = logState.date === dateKey() && day.entries.some((e) => plannedSets(e).length);
+  const going = !day.finished && isLiveDay(logState.date) && Date.now() - Math.max(...times) < 2 * 3600e3 && day.entries.some((e) => plannedSets(e).length);
   const end = going ? Date.now() : Math.max(...times);
   const m = Math.round((end - Math.min(...times)) / 60000);
   return m > 0 ? m : dayDuration(day);
@@ -318,7 +318,7 @@ function afterLog() {
 
 // "Finish workout" at the end of today's list; once finished it turns into a link to the summary
 function finishHtml(key, day) {
-  if (key !== dateKey() || !day?.entries.some((e) => workSets(e).some((s) => s.done))) return '';
+  if (!isLiveDay(key) || !day?.entries.some((e) => workSets(e).some((s) => s.done))) return '';
   return day.finished
     ? `<button class="btn ghost block finish-btn" data-act="summary">${icon('check')} Workout finished · Summary</button>`
     : `<button class="btn primary block finish-btn" data-act="finish">${icon('check')} Finish workout</button>`;
@@ -573,7 +573,7 @@ function tickSet(entry, i) {
     flagDone(entry.id, i, pr);
     if (pr) toast('🏆 New record!');
     const sec = restFor(entry, date);
-    if (s.lvl !== 'warmup' && sec && state.settings.autoRest && date === dateKey()) startRest(sec);
+    if (s.lvl !== 'warmup' && sec && state.settings.autoRest && isLiveDay(date)) startRest(sec);
   }
   save();
   afterLog();
@@ -606,7 +606,7 @@ function logAll(entry, msg = 'All sets logged') {
   afterLog();
   toast(pr ? '🏆 Logged – new record!' : msg);
   const sec = restFor(entry, date);
-  if (work && sec && state.settings.autoRest && date === dateKey()) startRest(sec);
+  if (work && sec && state.settings.autoRest && isLiveDay(date)) startRest(sec);
 }
 
 // Put warm-up sets in front of the working sets, based on the heaviest working set of the card
@@ -724,21 +724,33 @@ async function openEntryMenu(entry) {
       multi: false,
       onPick([id]) {
         if (id === entry.ex) return;
-        // The old exercise's weights don't fit the new one: keep the sets already done, plan the rest from the
-        // new exercise's last session (warm-ups included), else the old card's set count and reps.
+        // Plan the new exercise from its own last session (warm-ups included), else the old card's set count and reps.
+        // Sets already done stay on the old exercise, and the new one gets its own card (DECISIONS #87).
         const done = entry.sets.filter((s) => s.done);
+        const doneWork = done.some((s) => s.lvl !== 'warmup');
         const work = entry.sets.filter((s) => !s.done && s.lvl !== 'warmup');
         const target = { sets: Math.max(1, work.length || 3), reps: work.find((s) => s.r != null)?.r ?? null };
         let plan = makeSets(id, logState.date, target);
-        if (done.length) plan = plan.filter((s) => s.lvl !== 'warmup');
+        if (doneWork) plan = plan.filter((s) => s.lvl !== 'warmup');
         const nex = getExercise(id);
         if (nex.type === 'wr' && ['Barbell', 'Smith Machine'].includes(nex.equip) && plan.every((s) => s.w == null)) {
           plan = plan.map((s) => ({ ...s, w: state.settings.unit === 'lb' ? 45 : 20 }));
         }
-        entry.ex = id;
-        entry.sets = [...done, ...plan];
-        delete entry.block;
-        delete entry.deload;
+        if (done.length) {
+          const fresh = addEntry(logState.date, id, null, false);
+          fresh.sets = plan;
+          entry.sets = done;
+          day.entries = day.entries.filter((x) => x !== fresh);
+          const at = day.entries.indexOf(entry);
+          const before = entry.ss && day.entries[at + 1]?.ss !== entry.ss; // stay next to the superset partner
+          day.entries.splice(before ? at : at + 1, 0, fresh);
+          if (entry.ss) { fresh.ss = entry.ss; delete entry.ss; }
+        } else {
+          entry.ex = id;
+          entry.sets = plan;
+          delete entry.block;
+          delete entry.deload;
+        }
         save();
         rerender();
       },

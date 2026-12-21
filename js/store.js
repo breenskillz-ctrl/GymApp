@@ -1,6 +1,6 @@
 // Stores all user data in localStorage.
 import { EXERCISES, PROGRAMS, GROUPS, SET_TAGS, RETIRED_TAGS } from './data.js';
-import { uid, e1rm } from './utils.js';
+import { uid, e1rm, dateKey, addDays } from './utils.js';
 
 const KEY = 'gymapp.v1';
 
@@ -112,31 +112,54 @@ function migrate() {
   }
 }
 
-export function load() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const saved = JSON.parse(raw);
-      state = { ...defaults(), ...saved, settings: { ...defaults().settings, ...saved.settings } };
-      migrate();
-      save();
-    }
-  } catch {
-    state = defaults();
+// Repair what can be repaired, so one damaged day can never take the rest of the log with it (DECISIONS #87)
+function repair() {
+  const d = defaults();
+  for (const k of Object.keys(d)) {
+    if (Array.isArray(d[k])) state[k] = Array.isArray(state[k]) ? state[k].filter((x) => x != null) : d[k];
+  }
+  if (!state.log || typeof state.log !== 'object' || Array.isArray(state.log)) state.log = {};
+  for (const [key, day] of Object.entries(state.log)) {
+    if (!day || typeof day !== 'object') { delete state.log[key]; continue; }
+    day.entries = (Array.isArray(day.entries) ? day.entries : []).filter((e) => e && e.ex);
+    for (const e of day.entries) e.sets = (Array.isArray(e.sets) ? e.sets : []).filter(Boolean);
   }
 }
 
+const BROKEN_KEY = 'gymapp.unreadable';
+export let loadProblem = false; // true when saved data could not be read; a copy is kept under BROKEN_KEY
+
+export function load() {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    state = { ...defaults(), ...saved, settings: { ...defaults().settings, ...saved.settings } };
+    repair();
+    migrate();
+    save();
+  } catch (e) {
+    console.error('Could not read the saved data', e);
+    loadProblem = true;
+    // Never lose the original: what is saved from now on would overwrite it
+    try { if (raw) localStorage.setItem(BROKEN_KEY, raw); } catch { /* no room for a copy */ }
+    if (!state?.log) state = defaults();
+  }
+}
 export function save() {
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
     window.dispatchEvent(new Event('gymapp:saved')); // coach sync listens (js/sync.js)
   } catch (e) {
     console.error('Could not save', e);
+    window.dispatchEvent(new Event('gymapp:savefailed')); // app.js tells the user
   }
 }
 
 export function replaceState(next) {
   state = { ...defaults(), ...next, settings: { ...defaults().settings, ...next.settings } };
+  repair();
   migrate();
   save();
 }
@@ -540,6 +563,23 @@ export function dayDuration(day) {
   if (times.length < 2) return null;
   const min = Math.round((Math.max(...times) - Math.min(...times)) / 60000);
   return min > 0 ? min : null;
+}
+
+// The day a workout is going on: today, or yesterday when its last set is less than 4 hours old (night shifts, #87)
+const LIVE_MS = 4 * 3600e3;
+export function isLiveDay(key) {
+  const today = dateKey();
+  if (key === today) return true;
+  if (key !== addDays(today, -1)) return false;
+  const last = Math.max(0, ...(getDay(key)?.entries || []).flatMap((e) => e.sets.filter((s) => s.done && s.at).map((s) => s.at)));
+  return Date.now() - last < LIVE_MS;
+}
+
+// The day the Log tab opens: an unfinished workout from before midnight, else today
+export function liveKey() {
+  const today = dateKey();
+  const y = addDays(today, -1);
+  return !getDay(today)?.entries.length && !getDay(y)?.finished && isLiveDay(y) ? y : today;
 }
 
 // ---------- Stalls and deloads (DECISIONS #30) ----------

@@ -1,6 +1,6 @@
 // Startup, navigation between views and the side drawer.
-import { load, state } from './store.js';
-import { applyTextScale, closeTopModal, toast, dateKey } from './utils.js';
+import { load, state, loadProblem, liveKey } from './store.js';
+import { applyTextScale, closeTopModal, toast } from './utils.js';
 import { initRestBar } from './timer.js';
 import { initWakeLock } from './wakelock.js';
 import { renderLog, enableSwipe, goToDate } from './views/log.js';
@@ -20,9 +20,15 @@ import { upgradeStrengthBlocks, syncBlocks } from './blocks.js';
 
 let firstRun = true;
 try { firstRun = !localStorage.getItem('gymapp.v1'); } catch { /* storage blocked */ }
+let lastWarning = 0;
+window.addEventListener('gymapp:savefailed', () => {
+  if (Date.now() - lastWarning < 30000) return;
+  lastWarning = Date.now();
+  setTimeout(() => toast('Could not save – the phone’s storage is full. Make a backup in Settings.'), 0);
+});
 load();
 upgradeStrengthBlocks(); // 12-week block: main lifts only (DECISIONS #66)
-syncBlocks(); // next block day = first day not done (DECISIONS #67)
+syncBlocks(); // the block's next day (DECISIONS #67, #87)
 applyTextScale(state.settings.textScale);
 requestPersist(); // ask the browser not to clear our storage (DECISIONS #41)
 initSync(); // coach sync to Google Sheets (DECISIONS #60)
@@ -113,10 +119,10 @@ drawer.addEventListener('click', (e) => {
   if (a === 'whatsnew') openWhatsNew();
 });
 
-// Bottom tab bar (DECISIONS #40). The Log tab always opens today.
+// Bottom tab bar (DECISIONS #40). The Log tab opens today, or last night's unfinished workout.
 tabbar.addEventListener('click', (e) => {
   const v = e.target.closest('[data-view]')?.dataset.view;
-  if (v === 'log') { goToDate(dateKey()); parent = null; } else if (v) navigate(v, true);
+  if (v === 'log') { goToDate(liveKey()); parent = null; } else if (v) navigate(v, true);
 });
 
 enableSwipe(document, () => current === 'log');
@@ -135,6 +141,7 @@ const start = location.hash.slice(1);
 initProfile().then(() => {
   navigate(VIEWS[start] ? start : 'home');
   checkWhatsNew(firstRun); // "What's new" after an update (DECISIONS #47)
+  if (loadProblem) toast('Some saved data could not be read. A copy is kept – restore your last backup in Settings.');
   autoBackup(); // Android app: daily backup file in the chosen folder (DECISIONS #52)
 });
 // …and again when the app goes to the background, so a finished workout is saved off the phone soon after

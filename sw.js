@@ -1,5 +1,5 @@
 // Service worker: makes the app available offline.
-const CACHE = 'gymapp-v69';
+const CACHE = 'gymapp-v70';
 const ASSETS = [
   './',
   './index.html',
@@ -59,7 +59,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('gymapp-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -67,15 +67,17 @@ self.addEventListener('activate', (e) => {
 // Network first, falling back to the cache when offline.
 // `cache: 'no-cache'` makes the browser check with the server every time (cheap 304 responses), so a new
 // version never mixes with files from the browser's HTTP cache (GitHub Pages caches files for 10 minutes).
+// On a very slow connection (bad gym Wi-Fi) the saved copy is used after 5 seconds, so the app still opens (DECISIONS #87).
+const SLOW_MS = 5000;
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(
-    fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })
-      .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy));
-        return res;
-      })
-      .catch(() => caches.match(e.request, { ignoreSearch: true })),
-  );
+  const saved = () => caches.open(CACHE).then((c) => c.match(e.request, { ignoreSearch: true }));
+  const network = fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
+    if (!res.ok) return saved().then((hit) => hit || res); // never replace a good copy with an error page
+    const copy = res.clone();
+    caches.open(CACHE).then((c) => c.put(e.request, copy));
+    return res;
+  });
+  const slow = new Promise((resolve) => { setTimeout(resolve, SLOW_MS); }).then(saved).then((hit) => hit || network);
+  e.respondWith(Promise.race([network, slow]).catch(() => saved().then((hit) => hit || Response.error())));
 });

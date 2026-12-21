@@ -5,6 +5,20 @@ Add an entry whenever the user decides something or a non-trivial technical choi
 
 ---
 
+## #87 · 2026-12-21 · v70: fixes after a full audit (blocks follow the calendar, safe storage)
+**Decision:** the user asked for all audit findings to be fixed.
+- Blocks where every day has a weekday name follow the calendar (`calendarWeek()`/`calendarNext()` in blocks.js): last trained
+  block week + 1 when a new calendar week starts. Missed days stay open in the schedule and don't hold the block back; a calendar
+  week without any block day pauses it. The block ends when the last week is over. Blocks without weekday names keep
+  "next = first day not done". Changes #67 for weekday blocks. A block started mid-week skips the first days of week 1.
+- `loggedDays()` counts a day only when a working set is done (planned days count from today on, so they aren't offered twice).
+- Replace exercise: done sets stay on the old card, the new exercise gets its own card (corrects #80).
+- `isLiveDay()`/`liveKey()`: a workout goes on past midnight while its last set is under 4 h old. Time stops at Finish or after 2 h idle.
+- `repair()` in store.js fixes damaged days before `migrate()`; unreadable data is copied to `gymapp.unreadable`; a failed save shows a message.
+- sync.js clears deleted days in the sheet (max 5, last 60 days, never from an emptied phone).
+- sw.js: saved copy after 5 s on a slow network, error pages are never cached, and only our own caches are deleted (Makrologg shares the origin).
+**Status:** Active.
+
 ## #77 · 2026-11-24 · Fixes from an outside review; the app stays in English
 **Decision:** after a review by an outside tester the user picked five small fixes:
 - `.input` gets `font: inherit` and at least 16 px (inputs don't inherit the font; under 16 px iPhone zooms on focus).

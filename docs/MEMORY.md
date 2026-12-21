@@ -2,7 +2,7 @@
 
 Current state of the project. Update it at the end of every task; remove anything that is no longer true.
 
-_Last updated: 2026-11-10 (v53 published: readiness on Home, DECISIONS #71. Kode.gs needs a new version for «Oppsett» + Garmin read – reminder 20:45)_
+_Last updated: 2026-12-21 (v70 published: audit fixes, DECISIONS #87)_
 
 ## About the user
 
@@ -25,6 +25,7 @@ _Last updated: 2026-11-10 (v53 published: readiness on Home, DECISIONS #71. Kode
 
 ## Current status
 
+- **v70 (2026-12-21):** audit fixes (DECISIONS #87): blocks follow the calendar, done days need a done set, Replace exercise, midnight, safe storage. Asked for by the user ("Fiks alt"). Published.
 - **v69 (2026-12-15):** "Finish workout" button instead of auto-finish (DECISIONS #86). Published.
 - **v68 (2026-12-14):** ranked exercise search, names before muscle group, short forms (DECISIONS #85). Published.
 - **v67 (2026-12-14):** motion touches incl. menus growing from the tapped button (DECISIONS #84). Published 2026-12-14.

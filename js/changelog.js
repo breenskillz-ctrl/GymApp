@@ -2,10 +2,18 @@
 // After an update the app shows the entries the user has not seen yet, once.
 import { esc, icon, openModal } from './utils.js';
 
-export const APP_VERSION = 69;
+export const APP_VERSION = 70;
 const SEEN = 'gymapp.seenVersion'; // per device, not part of backups
 
 export const CHANGELOG = [
+  { v: 70, date: '2026-12-21', items: [
+    'Blocks follow the calendar: a missed day no longer holds the block back. It stays open under Programs → Blocks → Schedule. A whole week off pauses the block.',
+    'A block day counts as done only when you have done a working set.',
+    'Replace exercise: sets you have already done stay on the old exercise, and the new one gets its own card.',
+    'Training past midnight: the rest timer and “Finish workout” keep working, and the clock stops when you finish.',
+    'Safer data: one damaged day can no longer empty the log, and you get a message if the phone cannot save.',
+    'Workouts you delete are also cleared at the coach.',
+  ] },
   { v: 69, date: '2026-12-15', items: [
     'The workout no longer finishes by itself when the last set is done. Tap “Finish workout” at the bottom when you are done; it shows the summary and stops the rest timer.',
   ] },

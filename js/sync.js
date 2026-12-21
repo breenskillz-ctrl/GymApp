@@ -1,10 +1,10 @@
 // Coach sync (DECISIONS #60): sends workouts and body measurements to the user's Google Sheet through an
 // Apps Script web app (the script lives in the Makrologg repo: data/coach/Kode.gs), so Claude can follow the training.
 // Only records that changed since the last send go out; their fingerprints are kept per device in SYNC_KEY.
-import { state, getExercise, allExercises, offReason, OFF_REASONS } from './store.js';
+import { state, getExercise, allExercises, offReason, OFF_REASONS, loadProblem } from './store.js';
 import { blockSize, blockDoneCount } from './blocks.js';
 import { myProgram } from './today.js';
-import { e1rm } from './utils.js';
+import { e1rm, dateKey, addDays } from './utils.js';
 import { profileName } from './profile.js';
 
 const SYNC_KEY = 'gymapp.sync'; // per device, not part of backups
@@ -97,9 +97,28 @@ function setupRecord(person) {
 
 const recKey = (r) => `${r.t}|${r.pid}|${r.date}`;
 
+// Days that were sent earlier and then deleted or moved on the phone: an empty record clears them in the sheet
+// (DECISIONS #87). Only a few recent ones, so an emptied or restored phone can never wipe the coach's history.
+function removed(st, recs) {
+  if (loadProblem || recs.length < 3) return [];
+  const have = new Set(recs.map(recKey));
+  const from = addDays(dateKey(), -60);
+  const gone = Object.keys(st.sent).filter((k) => /^(workout|body)\|/.test(k) && !have.has(k) && k.split('|')[2] >= from);
+  if (gone.length > 5) return [];
+  const person = profileName() || 'Me';
+  return gone.map((k) => {
+    const [t, pid, date] = k.split('|');
+    return { t, pid, person, date, unit: state.settings.unit, ...(t === 'workout' ? { title: '', min: '', planned: 0, sets: [] } : {}), gone: true };
+  });
+}
+
+function pendingRecords(st) {
+  const recs = records();
+  return [...recs.filter((r) => st.sent[recKey(r)] !== hash(JSON.stringify(r))), ...removed(st, recs)];
+}
+
 export function pendingCount() {
-  const st = readState();
-  return records().filter((r) => st.sent[recKey(r)] !== hash(JSON.stringify(r))).length;
+  return pendingRecords(readState()).length;
 }
 
 async function send(url, rec) {
@@ -123,7 +142,7 @@ export async function runSync() {
   sync.err = null;
   notify();
   const st = readState();
-  const pending = records().filter((r) => st.sent[recKey(r)] !== hash(JSON.stringify(r)) && !(r.t === 'setup' && sync.skipSetup));
+  const pending = pendingRecords(st).filter((r) => !(r.t === 'setup' && sync.skipSetup));
   sync.left = pending.length;
   const todo = pending.slice(0, 40);
   try {
@@ -139,7 +158,7 @@ export async function runSync() {
       }
       sync.left = Math.max(0, (sync.left || 0) - 1);
       notify();
-      st.sent[recKey(r)] = hash(JSON.stringify(r));
+      if (r.gone) delete st.sent[recKey(r)]; else st.sent[recKey(r)] = hash(JSON.stringify(r));
       st.last = Date.now();
       writeState(st);
     }

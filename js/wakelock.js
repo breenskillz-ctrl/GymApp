@@ -1,10 +1,9 @@
 // Keeps the screen on while today's workout is open (Settings → "Keep the screen on during a workout").
-import { state, dayHasWork } from './store.js';
-import { dateKey } from './utils.js';
+import { state, dayHasWork, liveKey } from './store.js';
 
 let lock = null;
 
-const wanted = () => state.settings.keepAwake && document.visibilityState === 'visible' && dayHasWork(dateKey());
+const wanted = () => state.settings.keepAwake && document.visibilityState === 'visible' && dayHasWork(liveKey());
 
 export async function updateWakeLock() {
   if (!('wakeLock' in navigator)) return;

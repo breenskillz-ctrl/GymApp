@@ -8,7 +8,7 @@ import {
 import { profileName } from '../profile.js';
 import { logState } from './log.js';
 import { exLabel } from './seteditor.js';
-import { setWeight } from '../blocks.js';
+import { setWeight, syncBlocks, posMonday } from '../blocks.js';
 import { todayPlan, startTodayFlow, workoutName, weekdayOf, myBlock, myProgram } from '../today.js';
 import { backupDue, shareBackup, downloadBackup, canShareFiles } from '../backup.js';
 import { save } from '../store.js';
@@ -42,7 +42,7 @@ function blockStrip(b, today) {
   const isLight = (i) => i > 0 && !isTest(i) && tops[i] < tops[i - 1] - 0.01;
   const cur = b.pos.w;
   const cells = b.weeks.map((_, i) => `<i class="${i < cur ? 'd' : i === cur ? 'c' : isTest(i) ? 't' : isLight(i) ? 'l' : ''}"></i>`).join('');
-  const mon = addDays(today, -((parseKey(today).getDay() + 6) % 7));
+  const mon = posMonday(b, today);
   const nextLight = b.weeks.findIndex((_, i) => i > cur && isLight(i));
   const test = isTest(n - 1) ? n - 1 : -1;
   const facts = [
@@ -75,7 +75,7 @@ function todayCardHtml(today) {
   if (off) {
     const R = OFF_REASONS[off];
     let next = '';
-    try { const bd = todayPlan(today).bd; if (bd) next = ` The block waits: Week ${bd.w + 1} Day ${bd.d + 1} is next.`; } catch { /* no plan */ }
+    try { const bd = todayPlan(today).bd; if (bd) next = ` Week ${bd.w + 1} Day ${bd.d + 1} stays open in the block’s schedule.`; } catch { /* no plan */ }
     return `<section class="today-card quiet sick-card">
       <div class="tc-kicker">Today · ${wd}</div>
       <h2 class="tc-title">${icon(R.icon)} ${R.label}</h2>
@@ -205,6 +205,7 @@ export async function markOff(key, done) {
 
 export function renderHome(root) {
   const today = dateKey();
+  syncBlocks();
   const name = profileName();
   const rec = latestRecord(today);
 

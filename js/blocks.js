@@ -6,7 +6,7 @@
 import {
   state, save, getDay, addEntry, getExercise, getProgression, history, cleanupDay, warmupSets,
 } from './store.js';
-import { uid, e1rm, dateKey } from './utils.js';
+import { uid, e1rm, dateKey, parseKey, addDays } from './utils.js';
 
 const S = (n, pct, reps, extra = {}) => Array.from({ length: n }, () => ({ pct, reps, ...extra }));
 const day = (name, items) => ({ name, items });
@@ -209,17 +209,38 @@ export function blockSize(b) {
 
 // ---------- Done days (DECISIONS #67) ----------
 // A block day is done when its sets are in the log (entries carry block: { id, w, d }) or when the user marked it
-// done without logging it (b.marked, e.g. skipped or trained elsewhere). The next day is the first one not done,
-// so days can be added, done out of order, removed from the log or un-marked in any order.
+// done without logging it (b.marked, e.g. skipped or trained elsewhere), so days can be added, done out of order,
+// removed from the log or un-marked in any order. See syncBlock() for which day is next.
 const dayKey = (w, d) => `${w}-${d}`;
 
-// Log dates per block day: { 'w-d': latest date }. Logs before a restart (b.since) don't count.
-export function loggedDays(b) {
+// Index = JS getDay() (0 = Sunday)
+const WEEKDAYS = [
+  ['sun', 'sunday', 'søn', 'søndag', 'sondag'],
+  ['mon', 'monday', 'man', 'mandag'],
+  ['tue', 'tues', 'tuesday', 'tir', 'tirsdag'],
+  ['wed', 'wednesday', 'ons', 'onsdag'],
+  ['thu', 'thur', 'thurs', 'thursday', 'tor', 'torsdag'],
+  ['fri', 'friday', 'fre', 'fredag'],
+  ['sat', 'saturday', 'lør', 'lor', 'lørdag', 'lordag'],
+];
+
+// Weekday (0–6) a workout name starts with, or null
+export function weekdayOf(name) {
+  const first = String(name || '').trim().toLowerCase().split(/[\s·.:,\-–/]+/)[0];
+  const i = WEEKDAYS.findIndex((w) => w.includes(first));
+  return i < 0 ? null : i;
+}
+
+// Days in the log: { 'w-d': newest date }. A day counts when a working set is done. A planned day counts only from
+// today on (so it isn't offered twice); a day that was added but never trained is open again (DECISIONS #87).
+export function loggedDays(b, onlyDone = false) {
   const out = {};
+  const today = dateKey();
   for (const [date, day] of Object.entries(state.log)) {
     if (b.since && date < b.since) continue;
     for (const e of day.entries) {
       if (e.block?.id !== b.id) continue;
+      if (!e.sets.some((s) => s.done && s.lvl !== 'warmup') && (onlyDone || date < today)) continue;
       const k = dayKey(e.block.w, e.block.d);
       if (!out[k] || date > out[k]) out[k] = date;
     }
@@ -238,15 +259,78 @@ export function syncBlock(b, logged = loggedDays(b)) {
       if (before && !logged[dayKey(w, d)]) b.marked.push(dayKey(w, d));
     }));
   }
-  let next = null;
-  for (let w = 0; w < b.weeks.length && !next; w++) {
-    for (let d = 0; d < b.weeks[w].days.length; d++) {
-      if (!logged[dayKey(w, d)] && !isMarked(b, w, d)) { next = { w, d }; break; }
-    }
-  }
+  const next = hasWeekdays(b) ? calendarNext(b, dateKey(), logged) : firstOpen(b, logged);
   const last = b.weeks.length - 1;
   b.finished = !next;
-  b.pos = next || { w: last, d: b.weeks[last].days.length - 1 };
+  b.pos = next ? { w: next.w, d: next.d } : { w: last, d: b.weeks[last].days.length - 1 };
+}
+
+const isOpen = (b, logged, w, d) => !logged[dayKey(w, d)] && !isMarked(b, w, d);
+
+function firstOpen(b, logged) {
+  for (let w = 0; w < b.weeks.length; w++) {
+    for (let d = 0; d < b.weeks[w].days.length; d++) if (isOpen(b, logged, w, d)) return { w, d };
+  }
+  return null;
+}
+
+// ---------- Blocks with weekday names follow the calendar (DECISIONS #87) ----------
+// Missed days stay behind instead of holding the block back; a calendar week without any block day pauses the block.
+const hasWeekdays = (b) => b.weeks.every((wk) => wk.days.every((x) => weekdayOf(x.name) != null));
+const mondayOf = (key) => addDays(key, -((parseKey(key).getDay() + 6) % 7));
+const monFirst = (wd) => (wd + 6) % 7;
+
+// The block week that belongs to the calendar week of `today` (can be one past the last week)
+function calendarWeek(b, today, logged) {
+  let w = b.weeks.length - 1;
+  while (w >= 0 && !b.weeks[w].days.some((_, d) => !isOpen(b, logged, w, d))) w--;
+  if (w < 0) return 0;
+  const dates = b.weeks[w].days.map((_, d) => logged[dayKey(w, d)]).filter(Boolean).sort();
+  if (dates.length) return mondayOf(dates[dates.length - 1]) < mondayOf(today) ? w + 1 : w;
+  return b.weeks[w].days.some((_, d) => isOpen(b, logged, w, d)) ? w : w + 1; // only marked by hand, no dates
+}
+
+// The next day to do: from today's weekday on in this block week, else the start of the next one.
+// `later` = it belongs to next calendar week.
+function calendarNext(b, today, logged) {
+  const cw = calendarWeek(b, today, logged);
+  if (cw >= b.weeks.length) return null;
+  const wd = monFirst(parseKey(today).getDay());
+  const days = b.weeks[cw].days;
+  const d = days.findIndex((x, i) => isOpen(b, logged, cw, i) && monFirst(weekdayOf(x.name)) >= wd);
+  if (d >= 0) return { w: cw, d, later: false };
+  if (days.every((_, i) => isOpen(b, logged, cw, i))) return { w: cw, d: 0, later: true }; // nothing done: the week waits
+  return cw + 1 < b.weeks.length ? { w: cw + 1, d: 0, later: true } : null;
+}
+
+// Monday of the calendar week that the block's next day (b.pos) belongs to
+export function posMonday(b, today = dateKey()) {
+  const mon = mondayOf(today);
+  return hasWeekdays(b) && calendarNext(b, today, loggedDays(b))?.later ? addDays(mon, 7) : mon;
+}
+
+// The open block day for a date's weekday, or null: { w, d, day }
+export function blockDayOn(b, key) {
+  const logged = loggedDays(b);
+  const wd = parseKey(key).getDay();
+  const today = dateKey();
+  let from = b.pos.w;
+  let to = b.weeks.length - 1;
+  if (hasWeekdays(b)) {
+    const weeks = (k) => Math.round((parseKey(mondayOf(k)) - parseKey(mondayOf(today))) / 6048e5);
+    const next = calendarNext(b, today, logged);
+    const ahead = Math.max(0, weeks(key));
+    from = next?.later && ahead ? next.w + ahead - 1 : calendarWeek(b, today, logged) + ahead;
+    // A week that was only marked by hand has no dates: it may already be over, so look one week further too
+    const undated = b.weeks[from] && !ahead && b.weeks[from].days.some((_, d) => isMarked(b, from, d))
+      && !b.weeks[from].days.some((_, d) => logged[dayKey(from, d)]);
+    to = Math.min(undated ? from + 1 : from, to);
+  }
+  for (let w = from; w <= to; w++) {
+    const d = b.weeks[w].days.findIndex((x, i) => weekdayOf(x.name) === wd && isOpen(b, logged, w, i));
+    if (d >= 0) return { w, d, day: b.weeks[w].days[d] };
+  }
+  return null;
 }
 
 export function syncBlocks() {
@@ -256,7 +340,7 @@ export function syncBlocks() {
 }
 
 export function blockDoneCount(b) {
-  const logged = loggedDays(b);
+  const logged = loggedDays(b, true);
   let n = 0;
   b.weeks.forEach((wk, w) => wk.days.forEach((_, d) => { if (logged[dayKey(w, d)] || isMarked(b, w, d)) n++; }));
   return n;

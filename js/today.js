@@ -3,25 +3,9 @@
 // "Tirsdag Chest+Tri", "Monday legs" …), in English or Norwegian.
 import { state, save, getDay, addEntry, allPrograms } from './store.js';
 import { dateKey, parseKey, menuDialog } from './utils.js';
-import { addBlockWorkout, syncBlock, loggedDays, isMarked } from './blocks.js';
+import { addBlockWorkout, syncBlock, blockDayOn, weekdayOf } from './blocks.js';
 
-// Index = JS getDay() (0 = Sunday)
-const WEEKDAYS = [
-  ['sun', 'sunday', 'søn', 'søndag', 'sondag'],
-  ['mon', 'monday', 'man', 'mandag'],
-  ['tue', 'tues', 'tuesday', 'tir', 'tirsdag'],
-  ['wed', 'wednesday', 'ons', 'onsdag'],
-  ['thu', 'thur', 'thurs', 'thursday', 'tor', 'torsdag'],
-  ['fri', 'friday', 'fre', 'fredag'],
-  ['sat', 'saturday', 'lør', 'lor', 'lørdag', 'lordag'],
-];
-
-// Weekday (0–6) a workout name starts with, or null
-export function weekdayOf(name) {
-  const first = String(name || '').trim().toLowerCase().split(/[\s·.:,\-–/]+/)[0];
-  const i = WEEKDAYS.findIndex((w) => w.includes(first));
-  return i < 0 ? null : i;
-}
+export { weekdayOf };
 
 const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const weekdayShort = (i) => SHORT[i];
@@ -44,26 +28,12 @@ export function myBlock() {
 }
 const activeBlock = myBlock;
 
-// The first open block day for this weekday, in the current block week (or the next one)
-function blockDayFor(b, wd) {
-  if (!b) return null;
-  syncBlock(b);
-  const logged = loggedDays(b);
-  for (let w = b.pos.w; w < Math.min(b.weeks.length, b.pos.w + 2); w++) {
-    for (let d = 0; d < b.weeks[w].days.length; d++) {
-      if (weekdayOf(b.weeks[w].days[d].name) !== wd) continue;
-      if (logged[`${w}-${d}`] || isMarked(b, w, d)) continue;
-      return { w, d, day: b.weeks[w].days[d] };
-    }
-  }
-  return null;
-}
-
 // What "Start today's workout" would add for a date: { block, bd, program, workout }
 export function todayPlan(key = dateKey()) {
   const wd = parseKey(key).getDay();
   const block = activeBlock();
-  const bd = blockDayFor(block, wd);
+  if (block) syncBlock(block);
+  const bd = block && blockDayOn(block, key);
   const program = myProgram();
   const workout = program?.workouts.find((w) => weekdayOf(w.name) === wd) || null;
   // A program without weekday names ("Push", "Day 1" …): the user picks the day when starting
