@@ -25,6 +25,9 @@ _Last updated: 2026-12-21 (v70 published: audit fixes, DECISIONS #87)_
 
 ## Current status
 
+- **Coach setup (2026-12-22):** one rulebook in the Vektlogg database: `innstillinger/handbok` (rules, formats, block weights) and `innstillinger/mal` (numbers).
+  The daily check-in, Sunday review, food reminder and the user's Claude project all read it: change a rule there, never in each prompt.
+  Loadlog 1RM should be squat 160, bench 137.5, deadlift 200, press 90 (the user edits it himself). Garmin sync can be started with `gh api` (see `handbok.synk`).
 - **v70 (2026-12-21):** audit fixes (DECISIONS #87): blocks follow the calendar, done days need a done set, Replace exercise, midnight, safe storage. Asked for by the user ("Fiks alt"). Published.
 - **v69 (2026-12-15):** "Finish workout" button instead of auto-finish (DECISIONS #86). Published.
 - **v68 (2026-12-14):** ranked exercise search, names before muscle group, short forms (DECISIONS #85). Published.
