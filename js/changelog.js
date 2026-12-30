@@ -2,10 +2,13 @@
 // After an update the app shows the entries the user has not seen yet, once.
 import { esc, icon, openModal } from './utils.js';
 
-export const APP_VERSION = 70;
+export const APP_VERSION = 71;
 const SEEN = 'gymapp.seenVersion'; // per device, not part of backups
 
 export const CHANGELOG = [
+  { v: 71, date: '2026-12-30', items: [
+    'New exercises: Seated Curl and Seated Hammer Curl with dumbbells (Biceps).',
+  ] },
   { v: 70, date: '2026-12-21', items: [
     'Blocks follow the calendar: a missed day no longer holds the block back. It stays open under Programs → Blocks → Schedule. A whole week off pauses the block.',
     'A block day counts as done only when you have done a working set.',
