@@ -117,21 +117,34 @@ export function toast(msg) {
 // ---------- Modal ----------
 const modalStack = [];
 
+// The phone's back gesture (or Esc) closes what is open through CloseWatcher, without touching the browser history. Browsers
+// without it use the guard entry in app.js (DECISIONS #89). Returns a function that stops watching.
+const HAS_CLOSE_WATCHER = 'CloseWatcher' in window;
+export function onBack(fn) {
+  if (!HAS_CLOSE_WATCHER) return () => {};
+  const w = new CloseWatcher();
+  w.onclose = fn;
+  return () => w.destroy();
+}
+
 export function openModal(html, { onMount, onClose, className = '' } = {}) {
   const wrap = document.createElement('div');
   wrap.className = 'modal-backdrop';
   wrap.innerHTML = `<div class="modal ${className}" role="dialog" aria-modal="true">${html}</div>`;
   document.body.appendChild(wrap);
   const modal = wrap.firstElementChild;
+  let unwatch = () => {};
   const close = () => {
     const i = modalStack.indexOf(close);
     if (i < 0) return; // already closed
     modalStack.splice(i, 1);
+    unwatch();
     onClose?.();
     wrap.classList.remove('open');
     setTimeout(() => wrap.remove(), 200);
   };
   modalStack.push(close);
+  unwatch = onBack(close);
   window.dispatchEvent(new Event('gym:modal')); // app.js keeps a history entry so the phone's back button closes it
   wrap.addEventListener('click', (e) => {
     if (e.target === wrap || e.target.closest('[data-close]')) close();
@@ -149,7 +162,7 @@ export function closeTopModal() {
 }
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && modalStack.length) modalStack[modalStack.length - 1]();
+  if (!HAS_CLOSE_WATCHER && e.key === 'Escape' && modalStack.length) modalStack[modalStack.length - 1]();
 });
 
 export function confirmDialog(message, okLabel = 'Delete') {

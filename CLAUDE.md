@@ -74,6 +74,7 @@ js/views/programs.js  Program grid (page + sheet), detail, ⋮ menu (rename/edit
 js/views/blocks.js    Blocks tab inside Programs (renderBlocks(el, {embedded})), activeBlocksHtml() cards, schedule, start/1RM dialogs;
                       blockeditor.js = custom block builder
 js/views/records.js   Records page: all PRs by muscle group, latest PRs, 1/3/5/10RM, search (DECISIONS #49)
+js/views/notes.js     Notes page: free notes for later workouts, saved while typing (DECISIONS #88)
 js/views/*.js         exercises (library + detail + editor), progress (+ settings, body weight), timers, picker
 sw.js                 Network-first service worker with an offline cache
 android-app/          Android app (Capacitor 8, appId app.loadlog): loads the live site; android/ project, icons, launch theme,
@@ -95,6 +96,7 @@ android-app/          Android app (Capacitor 8, appId app.loadlog): loads the li
   progression: { 'exercise-id': { min, max, inc, auto, rest? } },
   blocks: [{ id, name, templateId, base, maxes: { exId: kg }, weeks, pos: { w, d }, started, finished }],
   blockTemplates: [ /* the user's own templates, compact items */ ],
+  notes: [{ id, text, at }],   // Notes page; at = last edited (ms)
   lastBackup, backupSnooze, lastAutoBackup,   // backup files add backupVersion: 2 and photos: [...] (not stored in state)
   settings: { unit: 'kg'|'lb', rest: 90, restMain: 180, autoWarmup: true, maxPlate: 20, sound: true, autoRest: true, textScale: 100, keepAwake: true, planFirst, myProgram?, myBlock?, lastPerSet?, trendLifts?, sheetUrl? }
 }

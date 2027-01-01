@@ -15,6 +15,7 @@ const defaults = () => ({
   progression: {}, // per exercise: { min, max, inc, auto } – overrides the defaults in getProgression()
   blocks: [], // running and finished training blocks (js/blocks.js)
   blockTemplates: [], // the user's own block templates
+  notes: [], // [{ id, text, at }] – the Notes page, at = last edited (DECISIONS #88)
   lastBackup: 0, // time of the last exported backup (weekly reminder)
   settings: { unit: 'kg', rest: 90, sound: true, autoRest: true, textScale: 100, keepAwake: true, planFirst: false, restMain: 180, autoWarmup: true, maxPlate: 20 },
 });

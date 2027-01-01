@@ -2,10 +2,15 @@
 // After an update the app shows the entries the user has not seen yet, once.
 import { esc, icon, openModal } from './utils.js';
 
-export const APP_VERSION = 71;
+export const APP_VERSION = 72;
 const SEEN = 'gymapp.seenVersion'; // per device, not part of backups
 
 export const CHANGELOG = [
+  { v: 72, date: '2027-01-01', items: [
+    'New Notes page: write down what you want to remember for later workouts. It is always in the bottom bar.',
+    'The bottom bar now has only Home, Log and Notes. Programs, History and Progress are in the menu (three lines, top left).',
+    'Swiping back on the phone closes the open window, such as the set editor, and not the whole app.',
+  ] },
   { v: 71, date: '2026-12-30', items: [
     'New exercises: Seated Curl and Seated Hammer Curl with dumbbells (Biceps).',
   ] },

@@ -1,6 +1,6 @@
 // Startup, navigation between views and the side drawer.
 import { load, state, loadProblem, liveKey } from './store.js';
-import { applyTextScale, closeTopModal, toast } from './utils.js';
+import { applyTextScale, closeTopModal, onBack, toast } from './utils.js';
 import { initRestBar } from './timer.js';
 import { initWakeLock } from './wakelock.js';
 import { renderLog, enableSwipe, goToDate } from './views/log.js';
@@ -11,6 +11,7 @@ import { renderTimers } from './views/timers.js';
 import { renderHistory } from './views/history.js';
 import { renderRecords } from './views/records.js';
 import { renderHome } from './views/home.js';
+import { renderNotes } from './views/notes.js';
 import { openProgressPhotos } from './views/photos.js';
 import { requestPersist, autoBackup } from './backup.js';
 import { initProfile, openProfile } from './profile.js';
@@ -47,6 +48,7 @@ const VIEWS = {
   progress: renderProgress,
   timers: renderTimers,
   records: renderRecords,
+  notes: renderNotes,
   blocks: (el) => renderPrograms(el, { tab: 'blocks' }), // old links: Blocks now lives under Programs
 };
 
@@ -89,13 +91,17 @@ document.addEventListener('pointerdown', ensureGuard, true);
 // Views call this to go somewhere else without importing app.js (avoids circular imports)
 window.addEventListener('gym:navigate', (e) => navigate(e.detail));
 
+let unwatchDrawer = () => {};
 function openDrawer() {
   ensureGuard();
+  unwatchDrawer();
+  unwatchDrawer = onBack(closeDrawer);
   drawer.classList.add('open');
   drawer.setAttribute('aria-hidden', 'false');
 }
 
 function closeDrawer() {
+  unwatchDrawer();
   drawer.classList.remove('open');
   drawer.setAttribute('aria-hidden', 'true');
 }
@@ -122,7 +128,7 @@ drawer.addEventListener('click', (e) => {
 // Bottom tab bar (DECISIONS #40). The Log tab opens today, or last night's unfinished workout.
 tabbar.addEventListener('click', (e) => {
   const v = e.target.closest('[data-view]')?.dataset.view;
-  if (v === 'log') { goToDate(liveKey()); parent = null; } else if (v) navigate(v, true);
+  if (v === 'log') { goToDate(liveKey()); parent = null; } else if (v) navigate(v, v !== 'notes'); // back from Notes returns to e.g. the log
 });
 
 enableSwipe(document, () => current === 'log');

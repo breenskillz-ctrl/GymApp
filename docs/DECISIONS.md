@@ -5,6 +5,22 @@ Add an entry whenever the user decides something or a non-trivial technical choi
 
 ---
 
+## #89 · 2027-01-01 · Back gesture through CloseWatcher; bottom bar with three tabs
+**Decision:** dialogs and the side menu register a `CloseWatcher` (`onBack()` in utils.js), so the back gesture closes them without
+using the browser history. The guard entry (#37) stays for pages and for browsers without CloseWatcher.
+The bottom bar shows only Home, Log and Notes; Programs, History and Progress are in the side menu (changes #40).
+**Reason:** the user reported that swiping back with the set editor open closed the app, and asked for the smaller bottom bar.
+The closing could not be reproduced in desktop Chromium. The Android wrapper has no back handling of its own (no @capacitor/app),
+so there every back press would close the app: check which one the user runs if it still happens.
+**Status:** Active.
+
+## #88 · 2027-01-01 · Notes page
+**Decision:** one permanent Notes page (`js/views/notes.js`, `state.notes = [{ id, text, at }]`) for things to remember in later
+workouts, not tied to a day or an exercise (those have their own notes, #63). Opened from the bottom bar or the side menu. Last edited first. Text is saved while typing; an emptied note is removed. Notes are part of the backup
+file but are **not** sent with the coach sync.
+**Reason:** asked for by the user ("en side med notater … som er der hele tiden").
+**Status:** Active.
+
 ## #87 · 2026-12-21 · v70: fixes after a full audit (blocks follow the calendar, safe storage)
 **Decision:** the user asked for all audit findings to be fixed.
 - Blocks where every day has a weekday name follow the calendar (`calendarWeek()`/`calendarNext()` in blocks.js): last trained
