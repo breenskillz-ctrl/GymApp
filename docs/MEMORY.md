@@ -2,7 +2,7 @@
 
 Current state of the project. Update it at the end of every task; remove anything that is no longer true.
 
-_Last updated: 2027-01-01 (v72: Notes page, built, waiting for the user's OK to publish)_
+_Last updated: 2027-01-01 (v72 published: Notes page, smaller bottom bar, back gesture)_
 
 ## About the user
 
@@ -28,7 +28,7 @@ _Last updated: 2027-01-01 (v72: Notes page, built, waiting for the user's OK to 
 - **Coach setup (2026-12-22):** one rulebook in the Vektlogg database: `innstillinger/handbok` (rules, formats, block weights) and `innstillinger/mal` (numbers).
   The daily check-in, Sunday review, food reminder and the user's Claude project all read it: change a rule there, never in each prompt.
   Loadlog 1RM should be squat 160, bench 137.5, deadlift 200, press 90 (the user edits it himself). Garmin sync can be started with `gh api` (see `handbok.synk`).
-- **v72 (2027-01-01):** Notes page (DECISIONS #88), back gesture via CloseWatcher and bottom bar Home/Log/Notes (#89), asked for by the user. Built and tested, not published until the user says OK.
+- **v72 (2027-01-01):** Notes page (DECISIONS #88), back gesture via CloseWatcher and bottom bar Home/Log/Notes (#89), asked for by the user. Published 2027-01-01 at the user's OK. Open: does the back gesture work on his phone, and does he run the PWA or the APK (the APK has no back handling)?
 - **v71 (2026-12-30):** new built-in exercises Seated Curl (`seated-curl`) and Seated Hammer Curl (`seated-hammer-curl`), Dumbbell, asked for by the user. Published.
 - **v70 (2026-12-21):** audit fixes (DECISIONS #87): blocks follow the calendar, done days need a done set, Replace exercise, midnight, safe storage. Asked for by the user ("Fiks alt"). Published.
 - **v69 (2026-12-15):** "Finish workout" button instead of auto-finish (DECISIONS #86). Published.
