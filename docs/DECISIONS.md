@@ -12,6 +12,8 @@ The bottom bar shows only Home, Log and Notes; Programs, History and Progress ar
 **Reason:** the user reported that swiping back with the set editor open closed the app, and asked for the smaller bottom bar.
 The closing could not be reproduced in desktop Chromium. The Android wrapper has no back handling of its own (no @capacitor/app),
 so there every back press would close the app: check which one the user runs if it still happens.
+Update 2027-01-02: the user runs the APK, so that is the cause; web changes cannot fix it. Each CI run signs the test APK with a new
+debug key, so a new APK cannot be installed over the old one. Recommended: back up to a folder, install from Chrome, restore there.
 **Status:** Active.
 
 ## #88 · 2027-01-01 · Notes page
