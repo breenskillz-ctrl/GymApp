@@ -5,6 +5,15 @@ Add an entry whenever the user decides something or a non-trivial technical choi
 
 ---
 
+## #90 · 2027-01-02 · Android app handles the back gesture; test APK gets its own id
+**Decision:** `MainActivity` catches back and calls `history.back()` while the web app has its guard entry (#37); otherwise the app goes
+to the background. Debug builds use the id `app.loadlog.test`, so they install next to the old test build and the data can be moved
+with a backup before the old app is removed.
+**Reason:** the user keeps the APK. Tested on an Android 15 emulator in CI (branch `claude/apk-back-test`): the old APK left the app
+from the set editor, the new one closes only the editor. Open: a fixed signing key in GitHub Secrets (not reachable from the sandbox),
+so later APKs can update this one.
+**Status:** Active.
+
 ## #89 · 2027-01-01 · Back gesture through CloseWatcher; bottom bar with three tabs
 **Decision:** dialogs and the side menu register a `CloseWatcher` (`onBack()` in utils.js), so the back gesture closes them without
 using the browser history. The guard entry (#37) stays for pages and for browsers without CloseWatcher.
