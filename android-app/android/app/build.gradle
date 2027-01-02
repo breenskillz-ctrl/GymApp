@@ -7,8 +7,8 @@ android {
         applicationId "app.loadlog"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -17,6 +17,11 @@ android {
         }
     }
     buildTypes {
+        // The test APK has its own id, so it installs next to an older test build: every CI run signs with a new debug key,
+        // and Android refuses to update an app with another key (DECISIONS #90)
+        debug {
+            applicationIdSuffix ".test"
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
